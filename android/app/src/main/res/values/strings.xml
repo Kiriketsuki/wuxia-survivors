@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wuxia Survivors</string>
+    <string name="webview_missing">This game needs Android System WebView. Install or enable it in the Play Store. Then open the game again.</string>
+    <string name="webview_old">This game needs a newer Android System WebView. Update it in the Play Store. Then open the game again.</string>
+    <string name="renderer_failed">The game stopped several times. Close other apps. Then open the game again.</string>
+</resources>

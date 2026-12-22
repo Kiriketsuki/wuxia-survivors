@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="stage">#000000</color>
+    <color name="icon_background">#0d1516</color>
+    <color name="message_text">#d8d2c0</color>
+</resources>
