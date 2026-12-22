@@ -58,6 +58,8 @@ export class Game implements InputTarget, CastHost {
   private seenArts = new Set<string>();
   private demo: readonly MoveId[] = [];
   private demoT = 0;
+  /** The moment when harmony became full. */
+  private fullAt = -9;
   private hintT = 0;
   private hintId: string | null = null;
   private parkT = PARK_EVERY;
@@ -74,7 +76,10 @@ export class Game implements InputTarget, CastHost {
     this.casting = new Casting(this);
     this.input = new Input(touch, this);
     this.view.onSfx = (id, g) => sound.play(id, g);
-    this.view.onSay = (t, s, kind) => this.say(t, s ?? '', kind ?? (t === 'Surrounded' ? 'warn' : 'plain'));
+    this.view.onSay = (t, s, kind) => {
+      if (kind === 'heaven') this.fullAt = this.time;
+      this.say(t, s ?? '', kind ?? (t === 'Surrounded' ? 'warn' : 'plain'));
+    };
     this.view.onBuzz = (ms) => this.buzz(ms);
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -323,6 +328,7 @@ export class Game implements InputTarget, CastHost {
   private settle(): void {
     const w = this.world;
     if (!w) return;
+    this.casting.close();
     const result = this.result(w);
     const reward = rewardOf(S.save.value, result);
     S.setSave(applyRun(S.save.value, result, reward));
@@ -469,7 +475,9 @@ export class Game implements InputTarget, CastHost {
     const firstArt = t.art && !this.seenArts.has(t.key);
     if (firstArt) this.seenArts.add(t.key);
     const g = GUARDIANS[t.elem];
-    const note = layers >= LAYERS ? `${g.name} answers` : firstArt ? 'Secret art discovered' : t.art ? 'Secret art' : out.fresh && ids.length > 1 ? 'Fresh form, more force' : undefined;
+    // The banner of the cast would hide the message that harmony is full, so it carries it.
+    const full = this.time - this.fullAt < 0.2 ? '. Harmony is full' : '';
+    const note = layers >= LAYERS ? `${g.name} answers${full}` : full ? 'Harmony is full' : firstArt ? 'Secret art discovered' : t.art ? 'Secret art' : out.fresh && ids.length > 1 ? 'Fresh form, more force' : undefined;
     this.say(t.name, layers >= LAYERS ? g.cn : t.cn, layers >= LAYERS ? 'guardian' : t.art ? 'art' : 'rune', note);
     this.learned('rune');
     if (layers >= 4) this.learned('gather');
@@ -555,6 +563,12 @@ export class Game implements InputTarget, CastHost {
     }
     this.brushAt = null;
     if (this.world) lift(this.world);
+  }
+
+  strokeCancel(): void {
+    this.brushAt = null;
+    if (S.phase.value === 'heaven' && this.world) lift(this.world);
+    this.casting.strokeCancel();
   }
 
   key(name: 'draw' | 'pause' | 'heaven'): void {

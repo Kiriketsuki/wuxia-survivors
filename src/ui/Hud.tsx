@@ -37,7 +37,7 @@ export function BrushButton() {
     <button
       type="button" aria-label={label}
       class={`brush${ready ? ' ready' : ''}${drawing ? ' open' : ''}${busy ? ' busy' : ''}${settings.value.leftHand ? ' left' : ''}`}
-      {...holdNow((x, y) => game.casting.brushDown(x, y), (x, y) => game.casting.brushMove(x, y), () => game.casting.brushUp())}
+      {...holdNow((x, y) => game.casting.brushDown(x, y), (x, y) => game.casting.brushMove(x, y), () => game.casting.brushUp(), () => game.casting.brushCancel())}
     >
       <svg viewBox="0 0 88 88" aria-hidden="true">
         <circle cx="44" cy="44" r="38" class="track" />

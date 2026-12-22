@@ -240,7 +240,10 @@ export class Renderer implements Pen {
     this.mood = id === 'snow' ? [0.98, 1.03, 1.1] : id === 'ruins' ? [1.1, 0.97, 0.95] : [1, 1.02, 1];
   }
 
+  /** A new field starts at once, without the look of the last one. */
   snap(x: number, y: number): void {
+    this.paper = 0;
+    this.zoom = this.zoomTo = 1;
     this.cx = x;
     this.cy = y + (this.lift * this.halfH) / SQUASH;
   }

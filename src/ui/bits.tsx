@@ -144,10 +144,13 @@ function swallowClick(): void {
   const off = (): void => {
     removeEventListener('click', stop, true);
     removeEventListener('pointerup', soon, true);
+    removeEventListener('pointercancel', off, true);
   };
   const soon = (): void => void setTimeout(off, 80);
   addEventListener('click', stop, true);
   addEventListener('pointerup', soon, true);
+  // A cancelled press makes no click. The trap must not wait for the next one.
+  addEventListener('pointercancel', off, true);
 }
 
 /**
@@ -162,7 +165,7 @@ export const pressNow = (run: () => void) => ({
 });
 
 /** A button that a thumb can press, hold and drag from. The touch stays with it until the thumb lifts. */
-export const holdNow = (down: (x: number, y: number) => void, move: (x: number, y: number) => void, up: () => void) => ({
+export const holdNow = (down: (x: number, y: number) => void, move: (x: number, y: number) => void, up: () => void, cancel: () => void) => ({
   onPointerDown: (e: PointerEvent) => {
     e.preventDefault();
     swallowClick();
@@ -175,7 +178,7 @@ export const holdNow = (down: (x: number, y: number) => void, move: (x: number, 
   },
   onPointerMove: (e: PointerEvent) => move(e.clientX, e.clientY),
   onPointerUp: up,
-  onPointerCancel: up,
+  onPointerCancel: cancel,
   onMouseDown: (e: MouseEvent) => e.preventDefault(),
   onContextMenu: (e: MouseEvent) => e.preventDefault(),
   onClick: (e: MouseEvent) => {

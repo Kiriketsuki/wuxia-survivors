@@ -95,6 +95,55 @@ test('Back lets the gathered force go and costs nothing', async ({ page }) => {
   clean(errors);
 });
 
+test('a touch that the system takes casts nothing and costs nothing', async ({ page }) => {
+  const { errors, thumb } = await field(page);
+  await thumb.brush();
+  await thumb.rune('frost');
+  await thumb.gathered();
+  await page.waitForTimeout(600);
+  await thumb.cancel();
+  await expect(page.locator('.gathering')).toBeHidden();
+  await thumb.down(...(await thumb.middle('.brush')));
+  await thumb.gathered();
+  await thumb.cancel();
+  await expect(page.locator('.gathering')).toBeHidden();
+  const w = await world(page);
+  expect(w.runes).toBe(0);
+  expect(w.qi).toBeGreaterThan(99);
+  // The cancelled press must not swallow the next tap.
+  await page.evaluate(() => window.dispatchEvent(new Event('hardwareback', { cancelable: true })));
+  await expect(page.getByRole('heading', { name: 'Your techniques' })).toBeVisible();
+  await page.waitForTimeout(400);
+  await thumb.tap(...(await thumb.middle('.pause .btn.main')));
+  await expect(page.getByRole('heading', { name: 'Your techniques' })).toBeHidden();
+  clean(errors);
+});
+
+test('a cast that fills harmony says so', async ({ page }) => {
+  const { errors, thumb } = await field(page);
+  await page.evaluate(() => { window.game.world!.harmony = 99.9; });
+  await thumb.brush();
+  await thumb.tap(...(await thumb.middle('.rune[data-id=frost]')));
+  await expect(page.getByText('Harmony is full')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Become one with heaven' })).toBeVisible();
+  clean(errors);
+});
+
+test('gathered force ends with the run', async ({ page }) => {
+  const { errors, thumb } = await field(page);
+  await thumb.brush();
+  await thumb.rune('frost');
+  await thumb.gathered();
+  await page.evaluate(() => {
+    window.game.world!.won = true;
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.locator('.outcome')).toBeVisible();
+  expect(await page.evaluate(() => window.game.casting.gather)).toBeNull();
+  clean(errors);
+});
+
 test('lines show how a rune goes on, and the brush finishes it', async ({ page }) => {
   const { errors, thumb } = await field(page);
   await thumb.brush();

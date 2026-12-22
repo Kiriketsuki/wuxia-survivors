@@ -40,7 +40,7 @@ export const STAGES: readonly Stage[] = [
     ],
   },
   {
-    id: 'snow', name: 'White Bone Pass', cn: '白骨岭', text: 'The dead do not rest under this snow. They hop.', minutes: 9, boss: 'boss_matron', hard: 1.65, reward: 1.8,
+    id: 'snow', name: 'White Bone Pass', cn: '白骨岭', text: 'The dead do not rest under this snow. They hop.', minutes: 9, boss: 'boss_matron', hard: 1.5, reward: 1.8,
     props: ['pine', 'pine_small', 'rock_snow', 'lion', 'flags', 'stump'],
     waves: [
       { at: 0, crowd: 18, rate: 2, mix: { jiangshi: 1, bandit: 2 } },
@@ -53,7 +53,7 @@ export const STAGES: readonly Stage[] = [
     ],
   },
   {
-    id: 'ruins', name: 'Blood Sect Ruins', cn: '血宗遗迹', text: 'The sect burned a hundred years ago. Someone still lights the incense.', minutes: 10, boss: 'boss_patriarch', hard: 2.5, reward: 3,
+    id: 'ruins', name: 'Blood Sect Ruins', cn: '血宗遗迹', text: 'The sect burned a hundred years ago. Someone still lights the incense.', minutes: 10, boss: 'boss_patriarch', hard: 2.35, reward: 3,
     props: ['pillar', 'censer', 'banner', 'deadtree', 'skulls', 'gate'],
     waves: [
       { at: 0, crowd: 22, rate: 2.4, mix: { cultist: 2, bandit: 2 } },

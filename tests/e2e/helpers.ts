@@ -54,9 +54,9 @@ export class Thumb {
     this.page = page;
   }
 
-  private async send(type: 'touchStart' | 'touchMove' | 'touchEnd'): Promise<void> {
+  private async send(type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel'): Promise<void> {
     this.cdp ??= await this.page.context().newCDPSession(this.page);
-    await this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: this.x, y: this.y }] });
+    await this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x: this.x, y: this.y }] });
   }
 
   async down(x: number, y: number): Promise<void> {
@@ -74,6 +74,11 @@ export class Thumb {
 
   up(): Promise<void> {
     return this.send('touchEnd');
+  }
+
+  /** The system takes the touch, as it does for a Back swipe or a call. */
+  cancel(): Promise<void> {
+    return this.send('touchCancel');
   }
 
   async tap(x: number, y: number): Promise<void> {

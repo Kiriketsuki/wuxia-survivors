@@ -160,13 +160,13 @@
 .ghost.left.g-again b { right: auto; left: 64px; margin: 0 0 -29px -29px; }
 .ghost.g-strokes b { left: 17%; top: 63%; animation: g-stroke 2.6s ease-in-out infinite; }
 .ghost svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ghost path { fill: none; stroke: var(--gold); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 1; opacity: 0.75; animation: g-line 3.2s ease-in-out infinite; }
+.ghost path { fill: none; stroke: var(--gold); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 1 2; opacity: 0.75; animation: g-line 3.2s ease-in-out infinite; }
 .ghost.g-strokes path { stroke: #2f7d55; stroke-width: 20; animation-duration: 2.6s; }
 @keyframes g-drag { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(52px, -14px); } 62% { transform: translate(-22px, -50px); } }
 @keyframes g-tap { 0%, 60%, 100% { transform: translate(6px, 8px) scale(1.12); opacity: 0.55; } 30% { transform: scale(0.86); opacity: 0.8; } }
 @keyframes g-ring { 0%, 28% { transform: scale(0.7); opacity: 0; } 34% { opacity: 0.95; } 85%, 100% { transform: scale(2.1); opacity: 0; } }
 @keyframes g-paint { 0%, 22% { transform: translate(0, 0) scale(0.9); } 40% { transform: translate(-26px, -44px) scale(0.9); } 55% { transform: translate(18px, -78px) scale(0.9); } 72% { transform: translate(-10px, -128px) scale(0.9); } 82% { transform: translate(8px, -166px) scale(0.9); opacity: 1; } 90%, 100% { transform: translate(8px, -166px) scale(1.3); opacity: 0; } }
-@keyframes g-line { 0%, 22% { stroke-dashoffset: 1; opacity: 0.75; } 82% { stroke-dashoffset: 0; opacity: 0.75; } 92%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes g-line { 0%, 22% { stroke-dashoffset: 1; opacity: 0; } 24% { opacity: 0.75; } 82% { stroke-dashoffset: 0; opacity: 0.75; } 92%, 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes g-stroke { 0%, 20% { transform: translate(0, 0); } 45% { transform: translate(calc(100vw * 0.2), -40px); } 60% { transform: translate(calc(100vw * 0.4), 10px); } 80% { transform: translate(calc(100vw * 0.66), -56px); opacity: 1; } 90%, 100% { transform: translate(calc(100vw * 0.66), -56px) scale(1.3); opacity: 0; } }
 
 /* rune mode */

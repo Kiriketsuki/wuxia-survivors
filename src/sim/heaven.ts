@@ -135,6 +135,8 @@ export function stepHeaven(w: World, dt: number): void {
 
 /** The painting comes alive: every mark bursts, in the order in which the player set it. */
 export function finale(w: World, H: Heaven): void {
+  // Back asks for the end too, and it may come more than once.
+  if (H.done) return;
   H.done = true;
   H.left = 0;
   H.tip = null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOVE_IDS, MOVES, type MoveId } from '../../src/data/movements.ts';
-import { ascend, dip, HARMONY_FULL, HEAVEN_TIME, lift, paint } from '../../src/sim/heaven.ts';
+import { ascend, dip, finale, HARMONY_FULL, HEAVEN_TIME, lift, paint } from '../../src/sim/heaven.ts';
 import { along, backwards, distance, extent, lengthOf, makePath, type Place, type Spot, straight, trim, turned } from '../../src/sim/path.ts';
 import { strands } from '../../src/sim/strands.ts';
 import { TRACE_LIFE } from '../../src/sim/traces.ts';
@@ -144,6 +144,17 @@ describe('a gathered technique', () => {
   });
 });
 
+it('a foe that comes back from the pool is not marked by an old path', () => {
+  const w = world();
+  w.director.step = () => undefined;
+  const a = w.director.spawn('bandit', 3, 0)!;
+  a.aimed = true;
+  a.on = false;
+  w.step(DT);
+  const again = Array.from({ length: 640 }, () => w.director.spawn('bandit', 3, 0)).find((e) => e?.slot === a.slot)!;
+  expect(again.aimed).toBe(false);
+});
+
 describe('strokes on the ground', () => {
   const stroke = (w: World, id: MoveId, x: number, y: number, a: number): void => {
     w.hero.qi = w.hero.qiMax;
@@ -215,6 +226,18 @@ describe('One with Heaven', () => {
     }
     expect(w.heaven!.marks.length - before, 'marks in one second').toBeLessThan(42);
     expect(w.bodies.length + inside(w).freeBodies.length).toBe(MAX_BODIES);
+  });
+
+  it('bursts once, however often the player asks for the end', () => {
+    const queued = (asks: number): number => {
+      const w = arena(['slash']);
+      w.harmony = HARMONY_FULL;
+      ascend(w);
+      dip(w, 1, 1);
+      for (let i = 0; i < asks; i++) finale(w, w.heaven!);
+      return inside(w).queue.length;
+    };
+    expect(queued(6)).toBe(queued(1));
   });
 
   it('spares a boss from most of the force', () => {

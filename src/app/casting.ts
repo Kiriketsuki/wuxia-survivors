@@ -55,6 +55,8 @@ const SLOW = 0.05;
 const GATHER_SPEED = 0.16;
 /** Time to look for the next rune. The world stands almost still, so a long wait is cheap. */
 const CAST_WAIT = 3;
+/** A player who still learns reads first. */
+const CALM_WAIT = 9;
 const FULL_WAIT = 0.9;
 const OPEN_LIMIT = 14;
 const REPEAT_QUALITY = 0.45;
@@ -180,6 +182,13 @@ export class Casting {
     if (this.gather?.fromBrush) this.release();
   }
 
+  /** The system took the touch from the button. The force goes back and costs nothing. */
+  brushCancel(): void {
+    if (!this.brush) return;
+    this.brush = null;
+    if (this.gather?.fromBrush) this.close();
+  }
+
   private repeat(): void {
     const b = this.brush!;
     this.collect(this.again, REPEAT_QUALITY, b.x, b.y, true);
@@ -269,6 +278,16 @@ export class Casting {
     }
     if (r === 'unknown') this.miss();
     else this.landed(r);
+  }
+
+  strokeCancel(): void {
+    if (this.gather && !this.gather.fromBrush) {
+      this.close();
+      return;
+    }
+    this.pad.cancel();
+    S.holding.value = null;
+    S.guides.value = [];
   }
 
   private miss(): void {
@@ -379,7 +398,7 @@ export class Casting {
     }
     this.waited += real;
     if (p.runes.length) {
-      const wait = p.runes.length >= this.affordable() ? FULL_WAIT : CAST_WAIT;
+      const wait = p.runes.length >= this.affordable() ? FULL_WAIT : this.host.practice ? CALM_WAIT : CAST_WAIT;
       S.castIn.value = clamp(p.idle / wait);
       if (p.idle >= wait) this.castNow();
     } else if (this.waited > OPEN_LIMIT) this.close();

@@ -91,7 +91,7 @@ export class School implements Teach {
       return;
     }
     if (this.step.done(this)) this.pass();
-    else if (this.at > 0 && this.step.lost?.(this)) this.begin(this.at - 1);
+    else if (this.step.lost?.(this)) this.begin(Math.max(0, this.at - 1));
   }
 
   private pass(): void {

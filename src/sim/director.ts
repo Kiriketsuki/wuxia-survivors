@@ -154,6 +154,7 @@ export class Director {
     e.flash = e.born = e.chill = e.chillT = e.freeze = e.stun = e.fear = e.weak = e.slow = 0;
     e.burn = e.burnT = e.poison = e.poisonT = e.bleed = e.bleedT = e.dotT = e.marks = e.ignite = 0;
     e.dotBy = null;
+    e.aimed = false;
     e.last = e.igniteBy = null;
     e.state = e.stateT = e.ax = e.ay = e.seq = e.anger = 0;
     e.cd = w.rng.range(0.6, 2.2);

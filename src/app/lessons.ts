@@ -65,6 +65,7 @@ const far = (k: Teach): void => {
   k.rings([[-2.6, -3.4], [2.4, -5.6], [-1.4, -8.4]], 1.3);
   for (const g of k.goals) k.dummies(6, g.x - k.w.hero.x, g.y - k.w.hero.y, 0.8, { hp: 1, speed: 0 });
 };
+const redStroke = (k: Teach): boolean => k.w.traces.some((t) => t.elem === 'fire');
 const struck = (k: Teach): boolean => k.goals.every((g) => !k.w.foes.some((e) => e.on && hypot(e.x - g.x, e.y - g.y) < g.r + 0.6));
 
 export const LESSONS: readonly Lesson[] = [
@@ -105,8 +106,8 @@ export const LESSONS: readonly Lesson[] = [
   {
     id: 'cross', cn: '交', name: 'Cross the strokes', text: 'Prepare the ground, then set it all off.', known: ['flame', 'frost', 'quake'],
     steps: [
-      { say: 'A painted path leaves its colour on the ground for a while. Paint one with Flame.', show: 'paint', rune: 'flame', begin: crowd, done: (k) => k.w.traces.length > 0, praise: 'See the red stroke?' },
-      { say: 'Now paint a Frost line across the red stroke. Another element makes the old stroke burst.', show: 'paint', rune: (k) => (k.w.traces.length ? 'frost' : 'flame'), begin: crowd, done: (k) => k.w.burstsBest > 0, praise: 'Fire and ice do not mix.' },
+      { say: 'A painted path leaves its colour on the ground for a while. Paint one with Flame.', show: 'paint', rune: 'flame', begin: crowd, done: redStroke, praise: 'See the red stroke?' },
+      { say: 'Now paint a Frost line across the red stroke. Another element makes the old stroke burst.', show: 'paint', rune: (k) => (redStroke(k) ? 'frost' : 'flame'), begin: (k) => { crowd(k); k.w.burstsBest = 0; }, done: (k) => k.w.burstsBest > 0, praise: 'Fire and ice do not mix.' },
       { say: 'Strokes that touch burst together. Paint two that touch, then cross one of them with another element.', show: 'again', begin: (k) => { crowd(k); k.w.burstsBest = 0; }, done: (k) => k.w.burstsBest > 1, praise: 'One line, and the field is yours.' },
     ],
   },

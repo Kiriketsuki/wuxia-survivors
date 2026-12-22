@@ -174,7 +174,8 @@ void main() {
   }
 }`;
 
-export const FINAL_FS = `precision mediump float;
+/** The noise of the paper needs highp. In 16 bits its hash overflows, and many phones run mediump in 16 bits. */
+export const FINAL_FS = `precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uGlow; uniform float uInk; uniform float uHurt; uniform float uAspect; uniform vec3 uFlash;
 uniform float uPaper; uniform float uImpact; uniform vec2 uGrain;

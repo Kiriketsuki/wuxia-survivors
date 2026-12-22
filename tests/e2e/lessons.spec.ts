@@ -123,6 +123,11 @@ test('the cross lesson: a stroke stays and another element sets off a chain', as
     await thumb.paint(pts);
     await thumb.up();
   };
+  // The wrong element leaves a stroke too, but the lesson waits for the red one.
+  await send('frost', [[-4, 4]]);
+  await page.waitForFunction(() => window.game.world!.traces.length === 1);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window.game.school as unknown as { at: number }).at)).toBe(0);
   await send('flame', [[-3, -3], [4, -3]]);
   await step(page, 1);
   await send('frost', [[0, -7]]);
@@ -158,6 +163,10 @@ test('the chain and arrange lessons', async ({ page }) => {
   await finished(page);
   await page.getByRole('button', { name: /^Next: Build/ }).click();
   await step(page, 0);
+  // Leaving the page with nothing arranged brings it back, or the lesson could never end.
+  await page.getByRole('button', { name: 'Back to the fight' }).click();
+  await expect(page.getByRole('heading', { name: 'Your techniques' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Your techniques' })).toBeVisible();
   await page.getByRole('button', { name: /Technique 2, Opening: Frost Palm/ }).click();
   await page.getByRole('button', { name: /Technique 1, Flow: empty/ }).click();
   await page.getByRole('button', { name: 'Back to the fight' }).click();
@@ -178,6 +187,24 @@ test('the heaven lesson ends with the painting', async ({ page }) => {
   await finished(page);
   await page.getByRole('button', { name: 'Set out' }).click();
   await expect(page.getByRole('button', { name: /^Enter/ })).toBeVisible();
+  clean(errors);
+});
+
+test('the paper look ends with the lesson', async ({ page }) => {
+  const { errors, thumb } = await lesson(page, /One with Heaven/);
+  await thumb.tap(...(await thumb.middle('.heaven-seal')));
+  await step(page, 1);
+  await page.waitForTimeout(400);
+  const paper = () => page.evaluate(() => { const r = (window.game as unknown as { R: { paper: number; zoom: number } }).R; return [r.paper, r.zoom]; });
+  expect((await paper())[0]).toBeGreaterThan(0.9);
+  await page.evaluate(() => window.dispatchEvent(new Event('hardwareback', { cancelable: true })));
+  const [sheet, zoom] = await page.evaluate(async () => {
+    await window.game.start('lesson', 'steps');
+    const r = (window.game as unknown as { R: { paper: number; zoom: number } }).R;
+    return [r.paper, r.zoom];
+  });
+  expect(sheet).toBeLessThan(0.05);
+  expect(zoom).toBeLessThan(1.03);
   clean(errors);
 });
 
