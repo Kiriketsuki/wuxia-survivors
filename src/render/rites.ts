@@ -4,6 +4,7 @@ import type { Elem, PaletteId } from '../data/movements.ts';
 import { PAINT, type Heaven } from '../sim/heaven.ts';
 import { along, makePath, type Path, type Place } from '../sim/path.ts';
 import type { Strand } from '../sim/strands.ts';
+import { TRACE_LIFE, type Trace } from '../sim/traces.ts';
 import type { Body, Worm } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
 import type { Sheet } from './assets.ts';
@@ -106,6 +107,19 @@ function strokeItems(pen: Pen, g: GatherLook, time: number): void {
       pen.flip(sheet, 0, at.x, at.y, at.rot, wide * (l.from + ((l.to - l.from) * s) / l.path.len), time * 0.7 + i * 0.13, 1, true, i % 2 === 1, (n ? 0.66 : 0.9) * (many > 3 ? 0.9 : 1), ink, 1);
     }
   });
+}
+
+/** Colour that older paths left on the ground. Strokes that the new path would set off glow and beat. */
+export function traceItems(pen: Pen, traces: readonly Trace[], time: number): void {
+  const sheet = pen.sheet('inkstroke');
+  for (const t of traces) {
+    const born = clamp((TRACE_LIFE - t.left) / 0.3), old = clamp(t.left / 3), hot = t.called || t.lit;
+    const a = hot ? 0.85 + 0.15 * Math.sin(time * 14) : 0.3 + 0.24 * old, wide = hot ? 0.95 : 0.8;
+    for (let s = 0.4, i = 0; s < t.path.len; s += 0.92, i++) {
+      along(t.path, s, at);
+      pen.flip(sheet, 0, at.x, at.y, at.rot, wide, time * (hot ? 1.2 : 0.35) + i * 0.13, 1, true, i % 2 === 1, a * born * Math.min(1, old * 3), pen.ink(t.palette), hot ? 1.2 : 0.85);
+    }
+  }
 }
 
 /** Rings where strikes will land, sparks that run in the direction of travel, and the tip of the brush. */

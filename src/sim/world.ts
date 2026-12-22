@@ -16,6 +16,7 @@ import { Loadout } from './loadout.ts';
 import { fillBody, stepBody } from './motion.ts';
 import { OPENINGS } from './openings.ts';
 import { dropFrom, stepPickups } from './pickups.ts';
+import { stepTraces, type Trace } from './traces.ts';
 import { elemOf, LAYER_COST, LAYERS, layerForce, layerSize, ownWay, PLAIN, send, wake, type Will } from './will.ts';
 import {
   Body, Enemy, MAX_BODIES, MAX_ENEMIES, NULL_SINK,
@@ -105,6 +106,10 @@ export class World {
   /** Fills with kills and drawn techniques. At 100 the hero can become one with heaven. */
   harmony = 0;
   heaven: Heaven | null = null;
+  /** Colour that painted paths left on the ground. */
+  readonly traces: Trace[] = [];
+  /** The longest chain of strokes that burst from one path in this run. */
+  burstsBest = 0;
   /** True lets techniques strike where the hero walks. Otherwise they find the nearest foe. */
   facing = false;
   /** Half size of the visible ground. The game sets it from the screen. */
@@ -186,6 +191,7 @@ export class World {
     stepFoes(this, calm);
     stepHazards(this, calm);
     stepHeaven(this, dt);
+    stepTraces(this, dt);
     stepPickups(this, dt);
     this.levelUp();
     this.sweep();

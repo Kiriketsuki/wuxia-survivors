@@ -5,6 +5,7 @@ import { FORMS } from './forms.ts';
 import { FX_HIT } from '../data/fx.ts';
 import { along, extent, type Path, type Place, straight } from './path.ts';
 import { strands } from './strands.ts';
+import { leave, setOff } from './traces.ts';
 import type { Cast, Shot } from './types.ts';
 import type { World } from './world.ts';
 
@@ -52,7 +53,14 @@ export function send(w: World, tech: Technique, power: number, will: Will, path:
   if (m.leech) w.payLife(0.01);
   if (m.ward) w.shield(0.09);
   w.sound(tech.open);
-  for (const st of strands(w, m, path)) {
+  const lines = strands(w, m, path);
+  if (!again) {
+    const elem = elemOf(tech), n = lines.reduce((k, l) => k + setOff(w, c, l.path, elem, pace), 0);
+    if (n > 1) w.sink.say(`Chain of ${n} strokes`, '连环', 'chain');
+    if (n) w.sink.sfx('release');
+    w.later(path.len / pace, () => leave(w, path, elem, tech.palette));
+  }
+  for (const st of lines) {
     const wait = st.wait + st.runs * (st.path.len / pace);
     if (!form.gap) {
       w.later(wait, () => form.go(w, startOf(c, st.path, 0, st.mult * spread, (st.from + st.to) / 2), 0, st.path));

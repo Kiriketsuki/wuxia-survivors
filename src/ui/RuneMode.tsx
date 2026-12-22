@@ -86,7 +86,7 @@ function Gathering() {
         <strong lang="zh-Hans" key={g.layers}>{COUNT[g.layers - 1]}<i>重</i></strong>
         <span class="layers">{Array.from({ length: LAYERS }, (_, i) => <i key={i} class={i < g.layers ? 'on' : i < g.max ? '' : 'no'} />)}</span>
         <h2 class={g.art ? 'art' : ''}>{g.name}</h2>
-        <p>{g.layers >= 7 ? `${guard.name} ${g.layers >= LAYERS ? 'is awake' : 'stirs'}` : g.layers >= g.max && g.max < LAYERS ? 'No qi for another layer' : g.painted ? `${g.caught} ${g.caught === 1 ? 'foe' : 'foes'} on the path` : 'It finds its own target'}</p>
+        <p class={g.chain ? 'chain-on' : ''}>{g.chain ? `Sets off ${g.chain} ${g.chain === 1 ? 'stroke' : 'strokes'} on the ground` : g.layers >= 7 ? `${guard.name} ${g.layers >= LAYERS ? 'is awake' : 'stirs'}` : g.layers >= g.max && g.max < LAYERS ? 'No qi for another layer' : g.painted ? `${g.caught} ${g.caught === 1 ? 'foe' : 'foes'} on the path` : 'It finds its own target'}</p>
       </div>
       {ask && <p class="gather-ask">{ask}</p>}
     </div>

@@ -103,6 +103,14 @@ export const LESSONS: readonly Lesson[] = [
     ],
   },
   {
+    id: 'cross', cn: '交', name: 'Cross the strokes', text: 'Prepare the ground, then set it all off.', known: ['flame', 'frost', 'quake'],
+    steps: [
+      { say: 'A painted path leaves its colour on the ground for a while. Paint one with Flame.', show: 'paint', rune: 'flame', begin: crowd, done: (k) => k.w.traces.length > 0, praise: 'See the red stroke?' },
+      { say: 'Now paint a Frost line across the red stroke. Another element makes the old stroke burst.', show: 'paint', rune: (k) => (k.w.traces.length ? 'frost' : 'flame'), begin: crowd, done: (k) => k.w.burstsBest > 0, praise: 'Fire and ice do not mix.' },
+      { say: 'Strokes that touch burst together. Paint two that touch, then cross one of them with another element.', show: 'again', begin: (k) => { crowd(k); k.w.burstsBest = 0; }, done: (k) => k.w.burstsBest > 1, praise: 'One line, and the field is yours.' },
+    ],
+  },
+  {
     id: 'fuse', cn: '合', name: 'Fuse the runes', text: 'Each rune changes the one before it.', known: ['slash', 'plum', 'flame', 'frost', 'quake'],
     steps: [
       { say: 'Two runes in a row become one technique. Draw Slash and lift. Then draw Plum and lift.', begin: crowd, rune: (k) => (k.casting.pad.runes.length ? 'plum' : 'slash'), show: 'brush', done: (k) => k.casts.some((c) => c.ids.length > 1), praise: 'One strike, five petals.' },

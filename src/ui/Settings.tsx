@@ -12,7 +12,7 @@ const set = (p: Partial<Opts>): void => {
 const Range = ({ k, label }: { k: 'sfx' | 'music'; label: string }) => (
   <label class="opt"><span>{label}</span><input id={`opt-${k}`} type="range" min="0" max="1" step="0.05" value={settings.value[k]} onInput={(e) => set({ [k]: Number(e.currentTarget.value) })} onChange={() => game.click()} /></label>
 );
-const Flag = ({ k, label, text }: { k: 'leftHand' | 'shake' | 'numbers' | 'buzz' | 'hints'; label: string; text?: string }) => (
+const Flag = ({ k, label, text }: { k: 'leftHand' | 'shake' | 'numbers' | 'buzz' | 'hints' | 'flash' | 'ahead'; label: string; text?: string }) => (
   <label class="opt"><span>{label}{text && <small>{text}</small>}</span><input id={`opt-${k}`} type="checkbox" role="switch" checked={settings.value[k]} onChange={(e) => { set({ [k]: e.currentTarget.checked }); game.click(); }} /></label>
 );
 
@@ -22,8 +22,10 @@ export function SettingsList() {
       <Range k="sfx" label="Sound" />
       <Range k="music" label="Music" />
       <Flag k="leftHand" label="Left hand" text="Puts the brush in the left corner" />
+      <Flag k="ahead" label="Strike where I walk" text="Off: your techniques find the nearest foe" />
       <Flag k="buzz" label="Vibration" />
       <Flag k="shake" label="Screen shake" />
+      <Flag k="flash" label="Flashes" text="The bright frame of a great blow" />
       <Flag k="numbers" label="Damage numbers" />
       <Flag k="hints" label="Hints" />
       <label class="opt"><span>Picture<small>Low saves battery, and memory from the next run on</small></span>

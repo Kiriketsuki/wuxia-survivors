@@ -59,10 +59,11 @@ export class View implements Sink {
   private time = 0;
   private smallFx = 0;
   onSfx: (id: SfxId, gain: number) => void = () => undefined;
-  onSay: (text: string, sub?: string, kind?: 'heaven' | 'warn') => void = () => undefined;
+  onSay: (text: string, sub?: string, kind?: 'heaven' | 'warn' | 'chain') => void = () => undefined;
   onBuzz: (ms: number) => void = () => undefined;
   shakeOn = true;
   numbersOn = true;
+  flashOn = true;
 
   reset(): void {
     this.fxs.length = this.rings.length = this.boltsShown.length = this.numbers.length = this.stains.length = 0;
@@ -80,6 +81,13 @@ export class View implements Sink {
       ground: o.layer === 'ground', flip: !!o.flip,
     });
     if (id === 'inkdeath') this.stain(x, y, 0.7 * (o.scale ?? 1));
+  }
+
+  /** The light of a cast. A great one also turns the picture into black ink on white paper for a moment. */
+  light(power: number, great: boolean): void {
+    if (!this.flashOn) return;
+    this.flash = power;
+    if (great) this.impact = 1;
   }
 
   stain(x: number, y: number, r: number): void {
@@ -157,7 +165,7 @@ export class View implements Sink {
     this.onSfx(id, gain);
   }
 
-  say(text: string, sub?: string, kind?: 'heaven' | 'warn'): void {
+  say(text: string, sub?: string, kind?: 'heaven' | 'warn' | 'chain'): void {
     this.onSay(text, sub, kind);
   }
 

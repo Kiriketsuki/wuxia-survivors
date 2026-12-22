@@ -11,6 +11,10 @@ export interface Settings {
   /** auto lets the game lower sharpness when the phone is slow. */
   quality: 'auto' | 'high' | 'low';
   hints: boolean;
+  /** The bright frame of a great blow. Some eyes cannot bear it. */
+  flash: boolean;
+  /** Techniques strike where the hero walks, and not at the nearest foe. */
+  ahead: boolean;
 }
 
 export interface Save {
@@ -44,7 +48,7 @@ export const SAVE_KEY = 'wuxia-survivors.save.v1';
 export const freshSave = (): Save => ({
   v: 1, qi: 0, pages: 0, open: [], moves: [...STARTERS], hero: 'shen', stage: 'bamboo', trials: { bamboo: 0 }, trial: 0,
   found: [], arts: [], runs: 0, wins: 0, kills: 0, best: 0, runesDrawn: 0, seen: [],
-  settings: { sfx: 0.8, music: 0.6, leftHand: false, shake: true, numbers: true, buzz: true, quality: 'auto', hints: true },
+  settings: { sfx: 0.8, music: 0.6, leftHand: false, shake: true, numbers: true, buzz: true, quality: 'auto', hints: true, flash: true, ahead: false },
 });
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -83,7 +87,7 @@ export function parseSave(x: unknown): Save {
     settings: {
       sfx: Math.min(1, num(s['sfx'], d.settings.sfx)),
       music: Math.min(1, num(s['music'], d.settings.music)),
-      leftHand: flag('leftHand'), shake: flag('shake'), numbers: flag('numbers'), buzz: flag('buzz'), hints: flag('hints'),
+      leftHand: flag('leftHand'), shake: flag('shake'), numbers: flag('numbers'), buzz: flag('buzz'), hints: flag('hints'), flash: flag('flash'), ahead: flag('ahead'),
       quality: s['quality'] === 'high' || s['quality'] === 'low' ? s['quality'] : 'auto',
     },
   };

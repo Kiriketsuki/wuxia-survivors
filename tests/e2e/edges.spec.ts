@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { RUNES } from '../../src/rune/shapes.ts';
-import { clean, KEY, open, startRun, stroke } from './helpers.ts';
+import { clean, KEY, open, startRun, stroke, Thumb } from './helpers.ts';
 
 /** Each test here guards a defect that a review proved in the first complete build. */
 const SAVE = {
@@ -54,19 +54,21 @@ test('the brush answers a second finger while the first one steers', async ({ pa
   clean(errors);
 });
 
-test('a thumb that lands after the last rune steers at once', async ({ page }) => {
-  const errors = await open(page, SAVE);
+test('a thumb that lands after the last rune gathers force, and the next touch steers', async ({ page }) => {
+  const errors = await open(page, SAVE), thumb = new Thumb(page);
   await startRun(page);
   await calm(page);
   await page.waitForTimeout(150);
-  await page.getByRole('button', { name: 'Draw a rune' }).click();
+  await thumb.brush();
   await stroke(page, RUNES.slash.pts);
   await stroke(page, RUNES.dart.pts);
-  await page.waitForTimeout(120);
+  await thumb.down(180, 600);
+  await thumb.gathered();
+  await thumb.up();
+  await page.waitForFunction(() => window.game.world!.runes === 1);
   const x0 = await page.evaluate(() => window.game.world!.hero.x);
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 180, y: 600 }] });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 245, y: 600 }] });
+  await thumb.down(180, 600);
+  await thumb.to(245, 600);
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => window.game.world!.hero.x)).toBeGreaterThan(x0 + 1.5);
   clean(errors);

@@ -138,6 +138,15 @@ export function finale(w: World, H: Heaven): void {
   H.done = true;
   H.left = 0;
   H.tip = null;
+  // Old strokes on the ground belong to the painting too.
+  for (const t of w.traces) {
+    for (let k = 0; k < t.path.n; k += 5) {
+      const x = t.path.xy[k * 2]!, y = t.path.xy[k * 2 + 1]!, c = castOf(w, H, t.elem);
+      w.later(0.3 + k * 0.006, () => w.blast(c, x, y, 1.7, 1.2, 'boom', 0.6, t.palette, 1.2));
+    }
+    t.lit = true;
+    t.left = Math.min(t.left, 0.9);
+  }
   const h = w.hero, each = 0.7 / Math.max(12, H.marks.length);
   H.marks.forEach((m, i) => {
     if (i % 2) return;

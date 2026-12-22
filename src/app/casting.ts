@@ -5,7 +5,8 @@ import type { View } from '../render/view.ts';
 import { FORMS } from '../sim/forms.ts';
 import { distance, lengthOf, makePath, type Path, type Spot, trim } from '../sim/path.ts';
 import { type Strand, strands } from '../sim/strands.ts';
-import { inkLength, LAYER_COST, LAYERS } from '../sim/will.ts';
+import { chainOf } from '../sim/traces.ts';
+import { elemOf, inkLength, LAYER_COST, LAYERS } from '../sim/will.ts';
 import { RUNE_COST, type World } from '../sim/world.ts';
 import { compile, type Technique } from '../technique/compile.ts';
 import { RunePad } from './draw.ts';
@@ -75,6 +76,8 @@ interface Gather {
   path: Path | null;
   lines: readonly Strand[];
   stale: boolean;
+  /** Old strokes on the ground that the path would set off. */
+  chain: number;
   look: number;
   /** The thumb started on the brush button. */
   readonly fromBrush: boolean;
@@ -108,6 +111,7 @@ export class Casting {
   /** Forgets the runes and the gathered force. It costs no qi. */
   private drop(): void {
     for (const e of this.host.world?.foes ?? []) e.aimed = false;
+    for (const t of this.host.world?.traces ?? []) t.called = false;
     this.pad.clear();
     this.gather = null;
     this.brush = null;
@@ -299,7 +303,7 @@ export class Casting {
     const tech = compile(ids, (id) => Math.max(1, w.loadout.rank(id)));
     const max = Math.min(LAYERS, 1 + Math.floor((w.hero.qi - cost) / LAYER_COST));
     const at: [number, number] = [w.hero.x, w.hero.y];
-    this.gather = { ids, quality, tech, max, layers: 1, t: 0, px: x, py: y, tip: at, raw: [[...at]], path: null, lines: [], stale: false, look: 0, fromBrush };
+    this.gather = { ids, quality, tech, max, layers: 1, t: 0, px: x, py: y, tip: at, raw: [[...at]], path: null, lines: [], stale: false, chain: 0, look: 0, fromBrush };
     S.guides.value = [];
     S.holding.value = null;
     this.show();
@@ -353,7 +357,7 @@ export class Casting {
 
   private show(caught = 0): void {
     const g = this.gather!;
-    S.gather.value = { ids: g.ids, layers: g.layers, max: g.max, name: g.tech.name, cn: g.tech.cn, art: !!g.tech.art, elem: MOVES[g.ids[0]!].elem, painted: !!g.path, caught };
+    S.gather.value = { ids: g.ids, layers: g.layers, max: g.max, name: g.tech.name, cn: g.tech.cn, art: !!g.tech.art, elem: MOVES[g.ids[0]!].elem, painted: !!g.path, caught, chain: g.chain };
   }
 
   // ------------------------------------------------------------- time
@@ -451,6 +455,9 @@ export class Casting {
       this.pathOf(g);
       g.lines = g.path ? strands(w, g.tech.mods, g.path) : [];
       g.stale = false;
+      const elem = elemOf(g.tech), hot = new Set(g.lines.flatMap((l) => chainOf(w, l.path, elem)));
+      for (const t of w.traces) t.called = hot.has(t);
+      g.chain = hot.size;
     }
     const reach = this.reachOf(g, w);
     let n = 0;
@@ -459,7 +466,7 @@ export class Casting {
       if (e.aimed) n++;
     }
     const now = S.gather.value;
-    if (now && (now.caught !== n || now.painted !== !!g.path)) this.show(n);
+    if (now && (now.caught !== n || now.painted !== !!g.path || now.chain !== g.chain)) this.show(n);
   }
 
   /** What the screen shows of the gathered force. */

@@ -6,7 +6,7 @@ import type { Enemy, NumberKind } from '../sim/types.ts';
 import type { Assets, Sheet, SpriteInfo } from './assets.ts';
 import { Batch, type GL, type Target, freeTarget, program, sampling, target } from './gl.ts';
 import { type Ink, PALETTES, Ramps, type Rgb, rgb } from './ramps.ts';
-import { bodyWorm, gatherItems, type GatherLook, gatherMarks, goalMarks, heavenItems, type Pen } from './rites.ts';
+import { bodyWorm, gatherItems, type GatherLook, gatherMarks, goalMarks, heavenItems, type Pen, traceItems } from './rites.ts';
 import { COPY_FS, FINAL_FS, FX_FS, FX_VS, GROUND_FS, SCREEN_VS, SHAPE_FS, SHAPE_VS, SPRITE_FS, SPRITE_VS } from './shaders.ts';
 import type { View } from './view.ts';
 
@@ -440,6 +440,7 @@ export class Renderer implements Pen {
     const S = this.assets.sheets;
     // The formation circle turns in real time while the world stands still.
     if (o.ink > 0.02) this.flip(S.get('runecircle'), 0, w.hero.x, w.hero.y, 0, 0.8 + 0.2 * o.ink, o.time, 1, true, false, o.ink, this.ramps.ink('gold'), 1.15);
+    if (w.traces.length) traceItems(this, w.traces, o.time);
     if (o.gather) gatherItems(this, w, o.gather, o.time);
     if (w.heaven) heavenItems(this, w, w.heaven, o.time);
     const def = (s: Sheet | undefined): PaletteId => s?.palette ?? 'metal';

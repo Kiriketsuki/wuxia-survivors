@@ -109,11 +109,11 @@ export class RunePad {
    */
   split(known: readonly MoveId[]): { rune: Drawn; x: number; y: number } | null {
     const n = this.paused;
-    if (n < 4 || this.live.length < n + 4 || (this.guides[0]?.fit ?? 0) > 0.3) return null;
+    if (n < 4 || this.live.length < n + 4 || (this.guides[0]?.fit ?? 0) > 0.5) return null;
     const head = this.live.slice(0, n), end = head[n - 1]!, tip = this.live[this.live.length - 1]!;
     if (hypot(tip[0] - end[0], tip[1] - end[1]) < 26 || sizeOf(head) <= LARGE) return null;
     const best = accept(recognize(head, known, LARGE));
-    if (!best || best.score < 0.6 || recognize(this.live, known, LARGE)[0]!.score > 0.5) return null;
+    if (!best || best.score < 0.6 || recognize(this.live, known, LARGE)[0]!.score > best.score - 0.25) return null;
     return { rune: this.keep(head, best.id, best.score), x: end[0], y: end[1] };
   }
 

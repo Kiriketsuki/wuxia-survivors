@@ -21,7 +21,7 @@ export interface Hud {
   readonly heaven: { readonly left: number; readonly strokes: number } | null;
 }
 export interface Drawn { readonly id: MoveId; readonly score: number; readonly grade: Grade }
-export interface Banner { readonly text: string; readonly sub: string; readonly tone: 'plain' | 'art' | 'warn' | 'rune' | 'guardian' | 'heaven'; readonly key: number; readonly note?: string }
+export interface Banner { readonly text: string; readonly sub: string; readonly tone: 'plain' | 'art' | 'warn' | 'rune' | 'guardian' | 'heaven' | 'chain'; readonly key: number; readonly note?: string }
 export interface Outcome { readonly result: RunResult; readonly reward: Reward }
 
 export const screen = signal<Screen>('title');
@@ -45,6 +45,8 @@ export interface GatherView {
   readonly painted: boolean;
   /** Foes on the painted path. */
   readonly caught: number;
+  /** Old strokes that the path would set off. */
+  readonly chain: number;
 }
 export const gather = signal<GatherView | null>(null);
 export const missed = signal(0);

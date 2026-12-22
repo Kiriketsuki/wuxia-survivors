@@ -144,6 +144,8 @@ export class Game implements InputTarget, CastHost {
     const s = S.settings.value;
     this.view.shakeOn = s.shake;
     this.view.numbersOn = s.numbers;
+    this.view.flashOn = s.flash;
+    if (this.world) this.world.facing = s.ahead;
     sound.volumes(s.sfx, s.music);
     this.R.autoRes = s.quality === 'auto';
     this.R.maxRes = s.quality === 'low' ? 1.25 : 2.6;
@@ -224,6 +226,7 @@ export class Game implements InputTarget, CastHost {
     const seed = (Math.random() * 2 ** 31) | 0;
     const w = new World({ seed, hero, stage, trial: practice ? 0 : Math.min(save.trial, save.trials[stage.id] ?? 0), known: moves, stats: teach ? { ...zeroStats(), chain: 1 } : statsOf(save, hero) });
     this.world = w;
+    w.facing = S.settings.value.ahead;
     w.sink = this.view;
     this.view.reset();
     this.school = null;
@@ -460,9 +463,8 @@ export class Game implements InputTarget, CastHost {
     this.speed = 0.35;
     // Cards must not cover a great blow while it still runs.
     if (big) this.cardWait = -1.7;
-    v.flash = t.art ? 1 : 0.5 + 0.05 * layers;
     v.punch = 1;
-    if (big) v.impact = 1;
+    v.light(t.art ? 1 : 0.5 + 0.05 * layers, big);
     if (t.art) v.shake(1.2);
     const firstArt = t.art && !this.seenArts.has(t.key);
     if (firstArt) this.seenArts.add(t.key);
@@ -472,6 +474,7 @@ export class Game implements InputTarget, CastHost {
     this.learned('rune');
     if (layers >= 4) this.learned('gather');
     if (painted) this.learned('path');
+    if (how.how === 'again') this.learned('again');
   }
 
   // ------------------------------------------------------------- One with Heaven
@@ -485,8 +488,7 @@ export class Game implements InputTarget, CastHost {
     this.input.release();
     this.brushAt = null;
     S.phase.value = 'heaven';
-    this.view.impact = 1;
-    this.view.flash = 1;
+    this.view.light(1, true);
     this.buzz(80);
     this.say('One with Heaven', '天人合一', 'heaven');
     this.learned('heaven');
@@ -667,6 +669,7 @@ export class Game implements InputTarget, CastHost {
     if (this.practice || !S.settings.value.hints) return;
     if (w.hero.dash > 0) this.learned('dash');
     if (w.runes > 0) this.learned('rune');
+    if (w.burstsBest > 0) this.learned('cross');
     if (!S.hint.value) this.teach(w);
   }
 
@@ -685,6 +688,11 @@ export class Game implements InputTarget, CastHost {
       ['move', w.t > 0.6, 'Drag anywhere to move. Your techniques strike on their own.', 5],
       ['dash', w.t > 9, 'Tap to dash. Nothing can hurt you while you dash.', 6],
       ['rune', w.t > 18 && w.hero.qi >= RUNE_COST[0], 'Press the brush, then draw a rune. Two runes in a row fuse.', 9],
+      ['heaven', w.harmony >= HARMONY_FULL, 'Press the golden seal to become one with heaven. Then paint over your foes.', 9],
+      ['gather', w.t > 34 && w.runes > 0 && w.hero.qi >= RUNE_COST[0] + 14, 'Keep your thumb down after a rune, and it gathers force. Let go to strike.', 9],
+      ['path', w.t > 50 && w.runes > 1, 'While you hold, drag to paint the path of your technique.', 8],
+      ['again', w.t > 70 && w.runes > 2, 'A long press on the brush repeats your last technique.', 8],
+      ['cross', w.traces.length > 0, 'A painted path stays on the ground. Cross it with another element, and it bursts.', 9],
       ['mix', w.loadout.ranks.size >= 3 && w.t > 60, 'Pause to change the order of your movements. Every order is a new technique.', 7],
     ];
     const next = lessons.find(([id, when]) => when && !S.save.value.seen.includes(id));

@@ -39,7 +39,7 @@ export interface Sink {
   stop(ms: number): void;
   sfx(id: SfxId, gain?: number): void;
   /** `kind` names a moment that the screen may treat in its own way. */
-  say(text: string, sub?: string, kind?: 'heaven' | 'warn'): void;
+  say(text: string, sub?: string, kind?: 'heaven' | 'warn' | 'chain'): void;
   buzz(ms: number): void;
 }
 
