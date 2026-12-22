@@ -1,6 +1,7 @@
 import { clamp, damp, easeOut, hypot, turn as turnBy } from '../core/math.ts';
 import { FX_HIT } from '../data/fx.ts';
 import { finish, strike } from './combat.ts';
+import { along, type Place } from './path.ts';
 import { type Body, type BodyInit, type Cast, type Enemy, MAX_ENEMIES } from './types.ts';
 import type { World } from './world.ts';
 
@@ -43,6 +44,10 @@ export function fillBody(B: Body, b: BodyInit, c: Cast, area: number, wait: numb
   B.plain = !!b.plain;
   B.st = b.st ?? null;
   B.onEnd = b.onEnd ?? null;
+  B.ride = b.ride ?? null;
+  B.worm = b.worm ?? null;
+  B.rideS = 0;
+  B.hub = false;
   B.sheet = b.sheet ?? null;
   B.palette = b.palette ?? null;
   B.scale = (b.scale ?? 1) * area;
@@ -61,11 +66,12 @@ export function stepBody(w: World, b: Body, dt: number): void {
     b.x = h.x + b.ox;
     b.y = h.y + b.oy;
   }
+  if (b.ride) travel(b, b.delay > 0 ? 0 : dt);
   if (b.orbitR > 0) {
     b.orbitA += b.orbitW * dt;
     const R = circleRadius(w, b, dt);
-    b.x = h.x + Math.cos(b.orbitA) * R;
-    b.y = h.y + Math.sin(b.orbitA) * R;
+    b.x = (b.hub ? b.hubX : h.x) + Math.cos(b.orbitA) * R;
+    b.y = (b.hub ? b.hubY : h.y) + Math.sin(b.orbitA) * R;
     if (!b.upright && b.shape === 'circle') b.rot = b.orbitA + (Math.sign(b.orbitW) * Math.PI) / 2;
   }
   if (b.delay > 0) {
@@ -79,12 +85,37 @@ export function stepBody(w: World, b: Body, dt: number): void {
     return;
   }
   const k = b.age / b.life;
-  move(w, b, dt, k);
+  if (!b.ride) move(w, b, dt, k);
   const e = b.expand > 0 ? easeOut(b.age / b.expand, 2) : 1;
   b.r = (b.r0 + (b.r1 - b.r0) * e) * (b.grow ? 0.7 + 1.05 * k : 1);
   b.len = b.len0 + (b.len1 - b.len0) * e;
   sideEffects(w, b, dt);
   if (b.dmg > 0) collide(w, b);
+}
+
+const spot: Place = { x: 0, y: 0, rot: 0 };
+
+/** Carries the body, or the middle of its circle, along the drawn path. */
+function travel(b: Body, dt: number): void {
+  const r = b.ride!;
+  b.rideS += r.pace * dt;
+  const s = b.rideS;
+  along(r.path, s, spot);
+  const side = (r.side ?? 0) + (r.sway ? Math.sin(s * 1.4 + b.slot * 1.7) * r.sway : 0);
+  const x = spot.x + Math.sin(spot.rot) * side, y = spot.y - Math.cos(spot.rot) * side;
+  if (b.orbitR > 0) {
+    b.hub = true;
+    b.hubX = x;
+    b.hubY = y;
+  } else {
+    b.x = x;
+    b.y = y;
+    if (!b.upright) b.rot = spot.rot;
+  }
+  // The head of a long body waits at the end until its tail has arrived.
+  if (s < r.path.len + (b.worm ? b.worm.n * b.worm.gap * b.scale : 0)) return;
+  if (r.after === 'end') b.age = b.life;
+  b.ride = null;
 }
 
 /** Seeking swords reach for the nearest foe, coiling ones weave, and spiralling ones wind outward. */

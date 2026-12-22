@@ -144,10 +144,13 @@ function swallowClick(): void {
   const off = (): void => {
     removeEventListener('click', stop, true);
     removeEventListener('pointerup', soon, true);
+    removeEventListener('pointercancel', off, true);
   };
   const soon = (): void => void setTimeout(off, 80);
   addEventListener('click', stop, true);
   addEventListener('pointerup', soon, true);
+  // A cancelled press makes no click. The trap must not wait for the next one.
+  addEventListener('pointercancel', off, true);
 }
 
 /**
@@ -159,6 +162,30 @@ export const pressNow = (run: () => void) => ({
   onPointerDown: (e: PointerEvent) => { e.preventDefault(); swallowClick(); run(); },
   onMouseDown: (e: MouseEvent) => e.preventDefault(),
   onClick: (e: MouseEvent) => { if (e.detail === 0) run(); },
+});
+
+/** A button that a thumb can press, hold and drag from. The touch stays with it until the thumb lifts. */
+export const holdNow = (down: (x: number, y: number) => void, move: (x: number, y: number) => void, up: () => void, cancel: () => void) => ({
+  onPointerDown: (e: PointerEvent) => {
+    e.preventDefault();
+    swallowClick();
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // A synthetic pointer cannot be captured. Events still arrive.
+    }
+    down(e.clientX, e.clientY);
+  },
+  onPointerMove: (e: PointerEvent) => move(e.clientX, e.clientY),
+  onPointerUp: up,
+  onPointerCancel: cancel,
+  onMouseDown: (e: MouseEvent) => e.preventDefault(),
+  onContextMenu: (e: MouseEvent) => e.preventDefault(),
+  onClick: (e: MouseEvent) => {
+    if (e.detail !== 0) return;
+    down(0, 0);
+    up();
+  },
 });
 
 export const IconBtn = ({ id, label, onClick, sfx = 'select', now = false }: { id: IconId; label: string; onClick: () => void; sfx?: SfxId; now?: boolean }) => {

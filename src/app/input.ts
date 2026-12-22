@@ -10,7 +10,9 @@ export interface InputTarget {
   strokeStart(x: number, y: number): boolean;
   strokeMove(x: number, y: number): void;
   strokeEnd(): void;
-  key(name: 'draw' | 'pause'): void;
+  /** The system took the touch, for example for the Back gesture. Nothing may be cast. */
+  strokeCancel(): void;
+  key(name: 'draw' | 'pause' | 'heaven'): void;
 }
 
 const REACH = 52;
@@ -120,7 +122,8 @@ export class Input {
     this.id = -1;
     if (this.stroke) {
       this.stroke = false;
-      this.to.strokeEnd();
+      if (e.type === 'pointerup') this.to.strokeEnd();
+      else this.to.strokeCancel();
       return;
     }
     const tap = e.type === 'pointerup' && performance.now() - this.t0 < TAP_MS && this.far < TAP_MOVE;
@@ -136,7 +139,7 @@ export class Input {
   release(): void {
     this.id = -1;
     this.keys.clear();
-    if (this.stroke) this.to.strokeEnd();
+    if (this.stroke) this.to.strokeCancel();
     this.stroke = false;
     this.stick.on = false;
     this.onStick(this.stick);
@@ -157,6 +160,7 @@ export class Input {
       e.preventDefault();
       this.to.tap();
     } else if (k === 'e') this.to.key('draw');
+    else if (k === 'q') this.to.key('heaven');
     else if (k === 'escape' || k === 'p') this.to.key('pause');
   }
 

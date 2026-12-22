@@ -73,6 +73,63 @@ const cast: Recipe = {
   },
 };
 
+const layer: Recipe = {
+  len: 0.6, level: -15, tail: 0.5,
+  *make(o) {
+    // Force settles into the ground: a soft deep drum with a breath that is drawn in.
+    yield* drum(o, 0, 62, 0.9, 0.2, 0.35, 501);
+    yield* noise(o, 0, 0.42, swell(0.3, 0.02, 0.1, 0.5), glide([0, 500], [0.34, 2600]), 1.8, 'bp', 503);
+    yield* ring(o, 0.01, [[hz(50), 0.2, 0.3, 0.02], [hz(57), 0.12, 0.26, 0.03]]);
+  },
+};
+
+const release: Recipe = {
+  len: 1.8, level: -7.5, tail: 0.5,
+  *make(o) {
+    // All the gathered air leaves at once. The deep fall under it gives the blow its weight on headphones.
+    yield* tone(o, 0, 0.9, perc(0.004, 0.26, 1.3), glide([0, 118], [0.5, 36]));
+    yield* drum(o, 0, 49, 1.3, 0.34, 1, 511);
+    yield* drum(o, 0.05, 74, 0.7, 0.16, 0.8, 513);
+    yield* noise(o, 0, 1.3, perc(0.004, 0.3, 1.5), glide([0, 6200], [0.25, 2400], [1.2, 320]), 0.7, 'lp', 515);
+    yield* noise(o, 0.03, 0.8, times(perc(0.01, 0.2, 0.7), tremble(27, 0.5)), glide([0, 2200], [0.7, 700]), 1.2, 'bp', 517);
+    yield* bronze(o, 0.01, hz(50), 0.6, 0.7, 0.4, 519);
+    yield* space(o, 0.34, 1.4);
+    yield* drive(o, 1.35);
+  },
+};
+
+const guardian: Recipe = {
+  len: 2.6, level: -8.5, tail: 0.45,
+  *make(o) {
+    // Something very large draws breath, speaks one word, and the bells of a far temple answer.
+    yield* noise(o, 0, 0.5, swell(0.42, 0.03, 0.06, 0.8), glide([0, 200], [0.45, 1600]), 1.4, 'bp', 521);
+    const voice = swell(0.12, 0.7, 0.9, 0.55);
+    yield* growl(o, 0.34, 1.9, glide([0, hz(38)], [0.25, hz(45)], [1.6, hz(38)]), voice, glide([0, 0.4], [0.3, 1], [1.7, 0.3]), 0.2, 523);
+    yield* growl(o, 0.36, 1.8, glide([0, hz(45)], [0.3, hz(50)], [1.6, hz(45)]), (t) => voice(t) * 0.5, flat(0.8), 0.16, 525);
+    yield* drum(o, 0.36, 47, 1.3, 0.36, 1, 527);
+    yield* gong(o, 0.38, 98, 0.9, 0.9, 529);
+    for (const [i, m] of [74, 81, 86].entries()) yield* bronze(o, 0.62 + i * 0.16, hz(m), 0.3, 0.7, 0.15, 531 + i);
+    yield* space(o, 0.36, 1.5);
+    yield* drive(o, 1.25);
+  },
+};
+
+const heaven: Recipe = {
+  len: 3, level: -9.5, tail: 0.5,
+  *make(o) {
+    // The world falls silent, then a wide open fifth rises through strings, flutes and bells.
+    yield* gong(o, 0, 74, 0.8, 1, 541);
+    const run = [50, 57, 62, 69, 74, 81, 86];
+    for (let i = 0; i < run.length; i++) yield* guqin(o, 0.1 + i * 0.07, hz(run[i]!), 0.5 + i * 0.04, 2.2, 543 + i);
+    yield* xiao(o, 0.4, 2.3, hz(74), swell(0.4, 0.9, 1, 0.4), 0.5, 551);
+    yield* xiao(o, 0.55, 2.1, hz(81), swell(0.5, 0.8, 0.8, 0.32), 0.5, 553);
+    yield* noise(o, 0, 2.2, swell(0.7, 0.2, 1.1, 0.24), glide([0, 900], [0.8, 5200], [2, 2600]), 1.3, 'bp', 555);
+    yield* bronze(o, 0.6, hz(62), 0.7, 0.8, 0.2, 557);
+    yield* jade(o, 0.7, hz(98), 0.3, 0.4);
+    yield* space(o, 0.4, 1.6);
+  },
+};
+
 const levelup: Recipe = {
   len: 1.5, level: -10.5, tail: 0.5,
   *make(o) {
@@ -188,5 +245,5 @@ const heal: Recipe = {
 };
 
 export const MOMENTS = {
-  pickup, select, back, runeOpen, runeOk, runeFail, cast, levelup, bossWarn, bossDown, acupoint, meridian, win, lose, chest, heal,
+  pickup, select, back, runeOpen, runeOk, runeFail, cast, layer, release, guardian, heaven, levelup, bossWarn, bossDown, acupoint, meridian, win, lose, chest, heal,
 } as const;

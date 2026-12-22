@@ -2,6 +2,7 @@ import type { EnemyDef } from '../data/enemies.ts';
 import type { FxId } from '../data/fx.ts';
 import type { PaletteId } from '../data/movements.ts';
 import type { Technique } from '../technique/compile.ts';
+import type { Path } from './path.ts';
 
 export const MAX_ENEMIES = 640;
 export const MAX_BODIES = 420;
@@ -24,7 +25,7 @@ export type BurstKind = 'spark' | 'petal' | 'leaf' | 'ember' | 'ice' | 'ink' | '
 export type SfxId =
   | 'slash' | 'thrust' | 'heavy' | 'bell' | 'thunder' | 'fire' | 'ice' | 'wind' | 'water' | 'string' | 'roar' | 'beast'
   | 'nature' | 'blood' | 'palm' | 'star' | 'hit' | 'crit' | 'kill' | 'hurt' | 'pickup' | 'levelup' | 'select' | 'back'
-  | 'runeOpen' | 'runeOk' | 'runeFail' | 'cast' | 'dash' | 'bossWarn' | 'bossDown' | 'acupoint' | 'meridian' | 'win' | 'lose' | 'chest' | 'heal';
+  | 'runeOpen' | 'runeOk' | 'runeFail' | 'cast' | 'layer' | 'release' | 'guardian' | 'heaven' | 'dash' | 'bossWarn' | 'bossDown' | 'acupoint' | 'meridian' | 'win' | 'lose' | 'chest' | 'heal';
 
 /** Everything the simulation shows or plays. Tests pass NULL_SINK. */
 export interface Sink {
@@ -37,7 +38,8 @@ export interface Sink {
   /** Freezes the fight for a few milliseconds, so a heavy blow has weight. */
   stop(ms: number): void;
   sfx(id: SfxId, gain?: number): void;
-  say(text: string, sub?: string): void;
+  /** `kind` names a moment that the screen may treat in its own way. */
+  say(text: string, sub?: string, kind?: 'heaven' | 'warn' | 'chain'): void;
   buzz(ms: number): void;
 }
 
@@ -51,6 +53,10 @@ export interface Cast {
   readonly base: number;
   readonly rune: boolean;
   readonly mini: boolean;
+  /** Size that the gathered layers add. 1 is a plain cast. */
+  readonly size: number;
+  /** Painted by One with Heaven. A boss resists it, or one full gauge would end the duel. */
+  readonly heaven?: boolean;
   procs: number;
   hits: number;
   leeched: number;
@@ -68,7 +74,26 @@ export interface Shot {
   mult: number;
   /** The strike stays with the hero while it plays. */
   follow: boolean;
+  /** One step of a technique that follows a drawn path. The path already carries the flow, so bodies skip those rules. */
+  guided?: boolean;
+  /** Size of this one step. */
+  size?: number;
 }
+
+/** Carries a body along a drawn path. */
+export interface Ride {
+  readonly path: Path;
+  /** World units a second. */
+  readonly pace: number;
+  /** Distance to the left of the path, and how far the body swings from there. */
+  readonly side?: number;
+  readonly sway?: number;
+  /** At the end of the path the body flies on, stays there, or ends. */
+  readonly after: 'fly' | 'stay' | 'end';
+}
+
+/** A long body that bends along its path, such as a dragon. `n` parts lie `gap` units apart behind the head. */
+export interface Worm { readonly head: FxId; readonly body: FxId; readonly tail: FxId; readonly n: number; readonly gap: number }
 
 export interface Status {
   chill?: number;
@@ -129,6 +154,8 @@ export interface BodyInit {
   flip?: boolean;
   /** Colours that replace the technique's own. */
   palette?: PaletteId;
+  ride?: Ride;
+  worm?: Worm;
   onEnd?: (x: number, y: number) => void;
 }
 
@@ -144,6 +171,12 @@ export class Body {
   orbitR = 0; orbitA = 0; orbitW = 0; follow = false; ox = 0; oy = 0;
   boom = 0; pulse = 0; pulseT = 0; trail = 0; trailT = 0; breaks = false; ended = false; guard = false; plain = false;
   st: Status | null = null;
+  ride: Ride | null = null;
+  /** Length of the path that lies behind the body. */
+  rideS = 0;
+  worm: Worm | null = null;
+  /** The circle turns round this point and not round the hero. */
+  hub = false; hubX = 0; hubY = 0;
   onEnd: ((x: number, y: number) => void) | null = null;
   // Picture
   sheet: FxId | null = null;
@@ -168,6 +201,8 @@ export class Enemy {
   chill = 0; chillT = 0; freeze = 0; stun = 0; fear = 0; weak = 0; slow = 0;
   burn = 0; burnT = 0; poison = 0; poisonT = 0; bleed = 0; bleedT = 0; dotT = 0;
   marks = 0; ignite = 0;
+  /** The path that the player paints right now crosses this foe. */
+  aimed = false;
   last: Cast | null = null;
   /** The cast that set the running damage over time. */
   dotBy: Cast | null = null;

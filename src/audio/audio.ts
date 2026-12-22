@@ -17,14 +17,17 @@ export type { Track } from './music/conductor.ts';
 
 /** These stay clear while rune mode muffles the world. */
 const CLEAR: ReadonlySet<SfxId> = new Set<SfxId>([
-  'select', 'back', 'runeOpen', 'runeOk', 'runeFail', 'cast', 'levelup', 'acupoint', 'meridian', 'win', 'lose', 'chest',
+  'select', 'back', 'runeOpen', 'runeOk', 'runeFail', 'cast', 'layer', 'release', 'guardian', 'heaven', 'levelup', 'acupoint', 'meridian', 'win', 'lose', 'chest',
 ]);
 /** How far the music steps back, and for how long. */
 const DUCK: Partial<Record<SfxId, readonly [depth: number, seconds: number]>> = {
-  cast: [0.5, 0.6], levelup: [0.4, 0.9], bossWarn: [0.6, 1.3], bossDown: [0.55, 1.2], win: [0.8, 2.2], lose: [0.8, 2.2], meridian: [0.4, 1.2], hurt: [0.25, 0.15],
+  cast: [0.5, 0.6], release: [0.6, 0.9], guardian: [0.75, 1.6], heaven: [0.8, 2], levelup: [0.4, 0.9], bossWarn: [0.6, 1.3], bossDown: [0.55, 1.2], win: [0.8, 2.2], lose: [0.8, 2.2], meridian: [0.4, 1.2], hurt: [0.25, 0.15],
 };
 /** D, G, A, then D again. All tracks hold these notes, and the cast bell in D resolves them. */
 const RUNE_NOTES = [74, 79, 81, 86] as const;
+
+/** The nine layers climb through two octaves of the same scale. */
+const LAYER_NOTES = [62, 65, 67, 69, 72, 74, 77, 79, 86] as const;
 
 const unit = (v: number): number => (v > 0 ? Math.min(1, v) : 0);
 
@@ -110,6 +113,15 @@ export class Audio {
       this.string('pipa', m, 0.55 + 0.4 * q);
       // A clean stroke also wakes the overtone of the string.
       if (q > 0.6) this.string('harm', m + 12, 0.5 * (q - 0.4));
+    });
+  }
+
+  /** One more layer of gathered force. Each layer climbs one step, and every third one brings a deep drum. */
+  layer(n: number): void {
+    this.guard(() => {
+      if (!this.running()) return;
+      this.string('pipa', LAYER_NOTES[Math.min(LAYER_NOTES.length, Math.max(1, Math.floor(n) || 1)) - 1]!, 0.4 + n * 0.05);
+      if (n % 3 === 0) this.play('layer', 0.5 + n * 0.08);
     });
   }
 

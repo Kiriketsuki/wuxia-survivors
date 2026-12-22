@@ -1,6 +1,7 @@
-import { expect, type Page } from '@playwright/test';
+import { type CDPSession, expect, type Page } from '@playwright/test';
 import type { Game } from '../../src/app/game.ts';
-import type { Pt } from '../../src/rune/shapes.ts';
+import type { MoveId } from '../../src/data/movements.ts';
+import { type Pt, RUNES } from '../../src/rune/shapes.ts';
 
 declare global {
   interface Window { game: Game }
@@ -21,7 +22,8 @@ export async function open(page: Page, save: object | null = null): Promise<stri
 }
 
 export async function startRun(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Set out' }).click();
+  // A new player sees "Set out without lessons" in its place.
+  await page.getByRole('button', { name: /^Set out/ }).click();
   await page.getByRole('button', { name: /^Enter/ }).click();
   await page.waitForFunction(() => window.game.world && !document.querySelector('.loading'));
 }
@@ -39,6 +41,81 @@ export async function stroke(page: Page, pts: readonly Pt[], box = { x: 110, y: 
   }
   await send('touchEnd');
   await cdp.detach();
+}
+
+/** One real thumb on the glass. It stays down between calls, as a gesture needs. */
+export class Thumb {
+  private readonly page: Page;
+  private cdp: CDPSession | null = null;
+  x = 0;
+  y = 0;
+
+  constructor(page: Page) {
+    this.page = page;
+  }
+
+  private async send(type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel'): Promise<void> {
+    this.cdp ??= await this.page.context().newCDPSession(this.page);
+    await this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x: this.x, y: this.y }] });
+  }
+
+  async down(x: number, y: number): Promise<void> {
+    Object.assign(this, { x, y });
+    await this.send('touchStart');
+  }
+
+  async to(x: number, y: number, steps = 10): Promise<void> {
+    const x0 = this.x, y0 = this.y;
+    for (let k = 1; k <= steps; k++) {
+      Object.assign(this, { x: x0 + ((x - x0) * k) / steps, y: y0 + ((y - y0) * k) / steps });
+      await this.send('touchMove');
+    }
+  }
+
+  up(): Promise<void> {
+    return this.send('touchEnd');
+  }
+
+  /** The system takes the touch, as it does for a Back swipe or a call. */
+  cancel(): Promise<void> {
+    return this.send('touchCancel');
+  }
+
+  async tap(x: number, y: number): Promise<void> {
+    await this.down(x, y);
+    await this.page.waitForTimeout(40);
+    await this.up();
+  }
+
+  /** Draws a rune and leaves the thumb on its last point. */
+  async rune(id: MoveId, box = { x: 120, y: 480, s: 160 }): Promise<void> {
+    const pts = RUNES[id].pts.map(([a, b]) => [box.x + a * box.s, box.y + b * box.s] as const);
+    await this.down(...pts[0]!);
+    for (const p of pts.slice(1)) await this.to(...p, pts.length > 12 ? 1 : 8);
+  }
+
+  async middle(selector: string): Promise<[number, number]> {
+    const b = (await this.page.locator(selector).first().boundingBox())!;
+    return [b.x + b.width / 2, b.y + b.height / 2];
+  }
+
+  /** Opens rune mode with a short press. */
+  async brush(): Promise<void> {
+    await this.tap(...(await this.middle('.brush')));
+    await this.page.waitForFunction(() => window.game.casting.open);
+  }
+
+  gathered(): Promise<unknown> {
+    return this.page.waitForFunction(() => window.game.casting.gather);
+  }
+
+  /** Paints through ground points. They count from the hero, in world units. */
+  async paint(pts: readonly Pt[]): Promise<void> {
+    const px = (await this.page.evaluate(() => window.game.unit)) / 2.1;
+    const x = this.x, y = this.y;
+    for (const [a, b] of pts) await this.to(x + a * px, y + b * 0.8 * px, 14);
+    await this.page.waitForTimeout(120);
+  }
 }
 
 export const clean = (errors: string[]): void => expect(errors, 'page errors').toEqual([]);

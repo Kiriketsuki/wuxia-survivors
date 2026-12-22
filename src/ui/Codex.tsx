@@ -21,7 +21,7 @@ function Detail({ id }: { id: MoveId }) {
         <div><h2>{m.name}</h2><p>{RUNES[id].hint}</p></div>
       </div>
       <dl class="roles named">{ROLES.map((r, i) => <div key={r}><dt><b lang="zh-Hans">{ROLE_CN[i]}</b>{ROLE_NAME[i]}</dt><dd>{m[r].text}</dd></div>)}</dl>
-      {have ? <Btn kind="main" onClick={() => { if (!ready()) return; bench.value = [id]; void game.start(true); }}>Practise it</Btn>
+      {have ? <Btn kind="main" onClick={() => { if (!ready()) return; bench.value = [id]; void game.start('practice'); }}>Practise it</Btn>
         : <Btn kind="main" sfx="levelup" disabled={s.pages < cost} onClick={() => { const n = learnMove(s, id); if (n) { setSave(n); sound.play('meridian'); } }}>{s.pages < cost ? `Needs ${cost} manual pages` : `Learn for ${cost} pages`}</Btn>}
     </section>
   );

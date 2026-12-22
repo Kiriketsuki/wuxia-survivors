@@ -172,8 +172,11 @@ const CIRCLE_RULES: readonly (readonly [keyof Mods, (o: Bend) => void])[] = [
   ['pull', drawing], ['pulse', resonant], ['trail', sprouting],
 ];
 
+/** Flows that act on the ground under each strike. All others already changed the drawn path itself, see strands.ts. */
+const LOCAL: ReadonlySet<keyof Mods> = new Set<keyof Mods>(['pull', 'pulse', 'trail']);
+
 export function bend(w: World, s: Shot, b: BodyInit, B: Body, second: boolean, dur: number): void {
   const m = B.cast.tech.mods;
   const o: Bend = { w, s, b, B, kind: B.proj ? 'shot' : b.zone ? 'zone' : 'strike', second, dur };
-  for (const [key, rule] of b.orbit ? CIRCLE_RULES : RULES) if (m[key]) rule(o);
+  for (const [key, rule] of b.orbit ? CIRCLE_RULES : RULES) if (m[key] && (!s.guided || LOCAL.has(key))) rule(o);
 }

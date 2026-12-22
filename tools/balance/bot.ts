@@ -6,6 +6,9 @@ import { stageOf } from '../../src/data/stages.ts';
 import { addStats, zeroStats, type Stats } from '../../src/data/stats.ts';
 import { inHazard } from '../../src/sim/foes.ts';
 import type { Card } from '../../src/sim/loadout.ts';
+import { ascend, dip, HARMONY_FULL, lift, paint } from '../../src/sim/heaven.ts';
+import { makePath, type Path } from '../../src/sim/path.ts';
+import { inkLength, LAYER_COST, LAYERS, type Will } from '../../src/sim/will.ts';
 import { RUNE_COST, World } from '../../src/sim/world.ts';
 import { compile } from '../../src/technique/compile.ts';
 
@@ -20,6 +23,8 @@ export interface BotRun {
    * well draws clean chains of strong movements and aims them at crowds and bosses.
    */
   draw?: 'never' | 'random' | 'well';
+  /** False leaves out gathered force, painted paths and One with Heaven, as version 0.1 did. */
+  gather?: boolean;
 }
 export interface BotResult {
   win: boolean; time: number; level: number; kills: number; dealt: number; hp: number; runes: number; pages: number; foesPeak: number; msPerStep: number;
@@ -94,16 +99,48 @@ function goodChain(w: World, known: readonly MoveId[]): MoveId[] {
   return best;
 }
 
-function brush(w: World, known: readonly MoveId[], skill: number, draw: NonNullable<BotRun['draw']>): void {
+/** A line from the hero through the thickest crowd. A bend gives it the shape that a thumb paints. */
+function through(w: World, layers: number): Path | null {
+  const h = w.hero, e = w.crowd(h.x, h.y, 9);
+  if (!e) return null;
+  const a = Math.atan2(e.y - h.y, e.x - h.x), L = Math.min(inkLength(layers), hypot(e.x - h.x, e.y - h.y) + 4), bend = w.rng.range(-1.6, 1.6);
+  return makePath(Array.from({ length: 12 }, (_, i) => {
+    const k = i / 11, side = Math.sin(k * Math.PI) * bend;
+    return [h.x + Math.cos(a) * k * L - Math.sin(a) * side, h.y + Math.sin(a) * k * L + Math.cos(a) * side] as const;
+  }));
+}
+
+/** A new player lets go early and often forgets to paint. A good one waits for full force. */
+function willOf(w: World, chain: number, well: boolean): Will {
+  const most = Math.min(LAYERS, 1 + Math.floor((w.hero.qi - RUNE_COST[chain - 1]!) / LAYER_COST));
+  const layers = well ? most : 1 + w.rng.int(most);
+  return { layers, path: well || w.rng.chance(0.6) ? through(w, layers) : null };
+}
+
+function brush(w: World, known: readonly MoveId[], skill: number, draw: NonNullable<BotRun['draw']>, gather: boolean): void {
   const h = w.hero;
-  if (draw === 'never' || h.qi < RUNE_COST[w.maxChain - 1]!) return;
-  if (draw === 'random') {
-    if (w.foes.length > 8) w.drawn(w.rng.shuffle(known).slice(0, w.maxChain), 0.7 * skill);
-    return;
-  }
+  if (draw === 'never' || w.heaven || h.qi < RUNE_COST[w.maxChain - 1]!) return;
   let near = 0;
   for (const e of w.foes) if (hypot(e.x - h.x, e.y - h.y) < 5) near += e.boss ? 12 : e.elite ? 5 : 1;
-  if (near >= 5 || h.qi >= h.qiMax * 0.95) w.drawn(goodChain(w, known), 0.85);
+  if (gather && w.harmony >= HARMONY_FULL && near >= 12) {
+    ascend(w);
+    return;
+  }
+  if (draw === 'random') {
+    if (w.foes.length > 8 && (!gather || w.rng.chance(0.25))) w.drawn(w.rng.shuffle(known).slice(0, w.maxChain), 0.7 * skill, gather ? willOf(w, w.maxChain, false) : undefined);
+    return;
+  }
+  if (gather ? h.qi >= Math.min(h.qiMax * 0.95, 96) : near >= 5 || h.qi >= h.qiMax * 0.95) w.drawn(goodChain(w, known), 0.85, gather ? willOf(w, w.maxChain, true) : undefined);
+}
+
+/** Paints from foe to foe, one stroke a second. */
+function painter(w: World, steps: number, skill: number): void {
+  if (!w.heaven) return;
+  const h = w.hero, e = w.randomFoe(w.viewW, w.viewH * 0.8);
+  const x = e?.x ?? h.x, y = e?.y ?? h.y;
+  if (steps % 30 === 0) dip(w, x, y);
+  else if (steps % 30 < 26 * skill) paint(w, x, y);
+  else lift(w);
 }
 
 export function play(o: BotRun): BotResult {
@@ -120,7 +157,8 @@ export function play(o: BotRun): BotResult {
   const limit = w.cfg.stage.minutes * 60 + 240;
   while (!w.over && w.t < limit) {
     if (steps % 4 === 0) steer(w, skill);
-    if (steps % 30 === 0) brush(w, known, skill, draw);
+    if (steps % 30 === 0) brush(w, known, skill, draw, o.gather ?? true);
+    painter(w, steps, skill);
     w.step(dt);
     steps++;
     peak = Math.max(peak, w.foes.length);

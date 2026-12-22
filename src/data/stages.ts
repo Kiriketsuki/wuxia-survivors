@@ -26,7 +26,7 @@ export interface Stage {
 
 export const STAGES: readonly Stage[] = [
   {
-    id: 'bamboo', name: 'Bamboo Sea', cn: '竹海', text: 'Bandits hold the forest road. Their chief wears a tiger.', minutes: 8, boss: 'boss_chief', hard: 0.88, reward: 1,
+    id: 'bamboo', name: 'Bamboo Sea', cn: '竹海', text: 'Bandits hold the forest road. Their chief wears a tiger.', minutes: 8, boss: 'boss_chief', hard: 1, reward: 1,
     props: ['bamboo_a', 'bamboo_b', 'rock_moss', 'lantern', 'stele', 'fern'],
     waves: [
       { at: 0, crowd: 14, rate: 1.6, mix: { bandit: 1 } },
@@ -35,8 +35,8 @@ export const STAGES: readonly Stage[] = [
       { at: 2.5, crowd: 62, rate: 7, mix: { bandit: 6, runner: 4, archer: 1, brute: 1 } },
       { at: 3.6, crowd: 78, rate: 10, mix: { bandit: 6, runner: 5, archer: 1.2, brute: 1.4 } },
       { at: 4.8, crowd: 98, rate: 13, mix: { bandit: 6, runner: 6, archer: 1.4, brute: 2, assassin: 1 } },
-      { at: 6, crowd: 140, rate: 17, mix: { bandit: 6, runner: 7, archer: 1.5, brute: 3, assassin: 2 } },
-      { at: 7, crowd: 200, rate: 22, mix: { bandit: 5, runner: 8, archer: 1.5, brute: 3.5, assassin: 2.5 } },
+      { at: 6, crowd: 155, rate: 19, mix: { bandit: 6, runner: 7, archer: 1.5, brute: 3, assassin: 2 } },
+      { at: 7, crowd: 230, rate: 26, mix: { bandit: 5, runner: 8, archer: 1.5, brute: 3.5, assassin: 2.5 } },
     ],
   },
   {
@@ -53,7 +53,7 @@ export const STAGES: readonly Stage[] = [
     ],
   },
   {
-    id: 'ruins', name: 'Blood Sect Ruins', cn: '血宗遗迹', text: 'The sect burned a hundred years ago. Someone still lights the incense.', minutes: 10, boss: 'boss_patriarch', hard: 2.25, reward: 3,
+    id: 'ruins', name: 'Blood Sect Ruins', cn: '血宗遗迹', text: 'The sect burned a hundred years ago. Someone still lights the incense.', minutes: 10, boss: 'boss_patriarch', hard: 2.35, reward: 3,
     props: ['pillar', 'censer', 'banner', 'deadtree', 'skulls', 'gate'],
     waves: [
       { at: 0, crowd: 22, rate: 2.4, mix: { cultist: 2, bandit: 2 } },

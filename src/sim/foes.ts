@@ -120,14 +120,15 @@ export function stepFoes(w: World, dt: number): void {
     e.kx = damp(e.kx, 0, 9, dt);
     e.ky = damp(e.ky, 0, 9, dt);
 
-    // Foes push each other apart, so a crowd reads as a crowd and not as one sprite.
+    // Foes push each other apart, so a crowd reads as a crowd and not as one sprite. Slow time slows the push too.
+    const give = Math.min(0.42, 25.2 * dt);
     const n = w.grid.near(e.x, e.y, e.r + 0.65, near);
     for (let i = 0; i < n; i++) {
       const o = near[i]!;
       if (o === e || o.slot < e.slot) continue;
       const ox = o.x - e.x, oy = o.y - e.y, min = (e.r + o.r) * 0.92, q = ox * ox + oy * oy;
       if (q >= min * min || q < 1e-6) continue;
-      const l = Math.sqrt(q), push = (min - l) * 0.42, a = e.boss ? 0 : o.boss ? 1 : 0.5;
+      const l = Math.sqrt(q), push = (min - l) * give, a = e.boss ? 0 : o.boss ? 1 : 0.5;
       e.x -= (ox / l) * push * a * 2;
       e.y -= (oy / l) * push * a * 2;
       o.x += (ox / l) * push * (1 - a) * 2;

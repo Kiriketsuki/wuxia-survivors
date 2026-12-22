@@ -4,6 +4,7 @@ export const FX_IDS = [
   'frost', 'taichi', 'mirror', 'guqin', 'shadow', 'wine', 'gourd', 'flame', 'dragon', 'thunder', 'blood', 'leopard', 'palms', 'palmshot',
   'mountain', 'quake', 'bell', 'bellbreak', 'roar', 'star', 'whirl',
   'hit', 'crit', 'inkdeath', 'boom', 'runecircle', 'castburst', 'levelup', 'dash', 'aura', 'acupoint', 'burn', 'shard',
+  'dragonhead', 'dragonbody', 'dragontail', 'phoenix', 'wave', 'giant', 'gather', 'inkstroke',
 ] as const;
 export type FxId = (typeof FX_IDS)[number];
 
@@ -12,4 +13,4 @@ export const FX_HIT: Readonly<Partial<Record<FxId, number>>> = {
 };
 
 /** Sheets with a figure that has an up side. The game mirrors them when the aim points left. */
-export const FX_UPRIGHT: ReadonlySet<FxId> = new Set<FxId>(['tiger', 'serpent', 'shadow', 'leopard', 'dragon', 'palms', 'palmshot']);
+export const FX_UPRIGHT: ReadonlySet<FxId> = new Set<FxId>(['tiger', 'serpent', 'shadow', 'leopard', 'dragon', 'palms', 'palmshot', 'dragonhead', 'dragonbody', 'dragontail']);

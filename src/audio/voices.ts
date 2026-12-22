@@ -25,7 +25,7 @@ const POLICY: Readonly<Record<SfxId, Policy>> = {
   bell: TUNED, string: TUNED, star: TUNED,
   hurt: p(0.12, 2, 2, 0.3), dash: p(0.08, 2, 2, 0.8),
   select: p(0.03, 2, 2, 0.2), back: p(0.03, 2, 2, 0.2), runeOpen: MOMENT, runeOk: p(0.05, 2, 2, 0), runeFail: p(0.1, 1, 2, 0),
-  cast: p(0.12, 2, 2, 0), levelup: MOMENT, bossWarn: MOMENT, bossDown: MOMENT, acupoint: p(0.06, 3, 2, 0), meridian: MOMENT,
+  cast: p(0.12, 2, 2, 0), layer: p(0.1, 2, 2, 0), release: p(0.3, 1, 2, 0), guardian: MOMENT, heaven: MOMENT, levelup: MOMENT, bossWarn: MOMENT, bossDown: MOMENT, acupoint: p(0.06, 3, 2, 0), meridian: MOMENT,
   win: MOMENT, lose: MOMENT, chest: p(0.1, 2, 2, 0), heal: p(0.15, 2, 2, 0),
 };
 

@@ -5,7 +5,9 @@ import { heroOf, HEROES } from '../data/heroes.ts';
 import { MOVES, MOVE_IDS, PAGE_COST } from '../data/movements.ts';
 import { STAGES, stageOf } from '../data/stages.ts';
 import { affordable, heroOpen, realmOf } from '../meta/progress.ts';
+import { LESSONS } from '../app/lessons.ts';
 import { Btn, Figure, Head, IconBtn, Purse, Seal } from './bits.tsx';
+import { lessonDone } from './Lessons.tsx';
 
 const Gate = ({ cn, name, note, to }: { cn: string; name: string; note?: string; to: () => void }) => (
   <button type="button" class="gate" onClick={() => { game.click(); to(); }}><b lang="zh-Hans">{cn}</b><span>{name}</span>{note && <small>{note}</small>}</button>
@@ -14,6 +16,9 @@ const Gate = ({ cn, name, note, to }: { cn: string; name: string; note?: string;
 export function Title() {
   const s = save.value, ready = affordable(s).length, realm = realmOf(s.open.length);
   const learn = MOVE_IDS.filter((m) => !s.moves.includes(m) && PAGE_COST[MOVES[m].tier]! <= s.pages).length;
+  const lessons = LESSONS.filter((l) => !lessonDone(l.id)).length;
+  // A new player starts with the lessons. They can still go straight to the fight.
+  const novice = s.runs === 0 && lessons === LESSONS.length;
   return (
     <main class="title">
       <div class="sky" aria-hidden="true"><img class="far" src="art/title.webp" alt="" /><img class="near" src="art/title_fg.webp" alt="" /></div>
@@ -22,11 +27,13 @@ export function Title() {
       <div class="title-end">
         {notice.value && <p class="notice" role="status">{notice.value}</p>}
         {!storageOk.value && <p class="notice warn">This browser does not keep your progress. <button type="button" onClick={() => (screen.value = 'settings')}>Copy a save code</button></p>}
-        <Btn kind="main" class="go" onClick={() => (screen.value = 'setout')}>Set out</Btn>
+        {novice ? <><Btn kind="main" class="go" onClick={() => void game.start('lesson', LESSONS[0]!.id)}>Begin your training</Btn><Btn kind="quiet" onClick={() => (screen.value = 'setout')}>Set out without lessons</Btn></>
+          : <Btn kind="main" class="go" onClick={() => (screen.value = 'setout')}>Set out</Btn>}
         <nav class="gates">
+          <Gate cn="学" name="Lessons" {...(lessons && !novice ? { note: `${lessons} new` } : {})} to={() => (screen.value = 'lessons')} />
           <Gate cn="脉" name="Meridians" {...(ready ? { note: ready === 1 ? '1 point ready' : `${ready} points ready` } : {})} to={() => (screen.value = 'meridians')} />
           <Gate cn="招" name="Movements" {...(learn ? { note: `${learn} to learn` } : {})} to={() => (screen.value = 'codex')} />
-          <Gate cn="练" name="Practice" to={() => void game.start(true)} />
+          <Gate cn="练" name="Practice" to={() => void game.start('practice')} />
         </nav>
       </div>
     </main>
