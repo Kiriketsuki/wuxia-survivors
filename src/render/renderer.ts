@@ -1,4 +1,4 @@
-import { TAU, clamp, damp, lerp, short, smooth } from '../core/math.ts';
+import { clamp, damp, lerp, short, smooth } from '../core/math.ts';
 import { FX_UPRIGHT } from '../data/fx.ts';
 import type { PaletteId } from '../data/movements.ts';
 import type { World } from '../sim/world.ts';
@@ -6,12 +6,13 @@ import type { Enemy, NumberKind } from '../sim/types.ts';
 import type { Assets, Sheet, SpriteInfo } from './assets.ts';
 import { Batch, type GL, type Target, freeTarget, program, sampling, target } from './gl.ts';
 import { type Ink, PALETTES, Ramps, type Rgb, rgb } from './ramps.ts';
+import { bodyWorm, gatherItems, type GatherLook, gatherMarks, goalMarks, heavenItems, type Pen } from './rites.ts';
 import { COPY_FS, FINAL_FS, FX_FS, FX_VS, GROUND_FS, SCREEN_VS, SHAPE_FS, SHAPE_VS, SPRITE_FS, SPRITE_VS } from './shaders.ts';
 import type { View } from './view.ts';
 
 /** The phone shows this many world units across. */
 const VIEW_UNITS = 12.4;
-const SQUASH = 0.8;
+export const SQUASH = 0.8;
 /** Below 48 frames a second the picture loses sharpness. Above 57 it may win some back. */
 const SLOW_MS = 21;
 const FAST_MS = 17.5;
@@ -26,6 +27,10 @@ export interface FrameOpts {
   heroId: string;
   /** Rune strokes in screen pixels, drawn above everything. */
   strokes: readonly Stroke[];
+  /** The technique that gathers force right now. */
+  gather: GatherLook | null;
+  /** 1 turns the night into a painting on bright paper. */
+  paper: number;
 }
 export interface Stroke { readonly pts: readonly (readonly [number, number])[]; readonly heat: number; readonly fade: number; readonly colour: Rgb }
 
@@ -42,12 +47,16 @@ const NUMBER_LOOK: Readonly<Record<NumberKind, { c: Rgb; s: number }>> = {
   block: { c: [1, 0.86, 0.45], s: 0.42 },
 };
 const GLYPHS = '0123456789.KM+-';
-const FROZEN: Rgb = [0.55, 0.85, 1], WHITE: Rgb = [1, 1, 1], SICK: Rgb = [0.55, 0.85, 0.2], HOT: Rgb = [1, 0.45, 0.12], CUT: Rgb = [0.9, 0.18, 0.18];
+const FROZEN: Rgb = [0.55, 0.85, 1], WHITE: Rgb = [1, 1, 1], SICK: Rgb = [0.55, 0.85, 0.2], HOT: Rgb = [1, 0.45, 0.12], CUT: Rgb = [0.9, 0.18, 0.18], GOLDEN: Rgb = [1, 0.86, 0.4];
+
+/** Sheets draw in the order of their names. The tail of a dragon belongs under its body, the giant under everything, and the painted path above the circles. */
+const EARLY: Partial<Record<Sheet['id'], string>> = { dragontail: 'dragona', giant: ' ', phoenix: 'zz', inkstroke: 'zzz' };
+const orderOf = (id: Sheet['id']): string => EARLY[id] ?? id;
 
 const fract = (n: number): number => n - Math.floor(n);
 const cellHash = (x: number, y: number, k: number): number => fract(Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453);
 
-export class Renderer {
+export class Renderer implements Pen {
   readonly gl: GL;
   readonly ramps: Ramps;
   private readonly assets: Assets;
@@ -82,6 +91,12 @@ export class Renderer {
   unit = 32;
   private halfW = 6;
   private halfH = 13;
+  private baseW = 6;
+  private baseH = 13;
+  /** Above 1 the camera moves back and shows more of the field. */
+  zoomTo = 1;
+  private zoom = 1;
+  private paper = 0;
   private readonly items: FxItem[] = [];
   private itemN = 0;
   private readonly actors: Actor[] = [];
@@ -167,12 +182,14 @@ export class Renderer {
       this.glow = target(gl, W >> 2, H >> 2, false);
     }
     this.unit = Math.min(w / VIEW_UNITS, h / 21);
-    this.halfW = w / this.unit / 2;
-    this.halfH = h / this.unit / 2;
+    this.baseW = this.halfW = w / this.unit / 2;
+    this.baseH = this.halfH = h / this.unit / 2;
   }
 
-  get viewW(): number { return this.halfW; }
-  get viewH(): number { return this.halfH / SQUASH; }
+  get viewW(): number { return this.baseW; }
+  get viewH(): number { return this.baseH / SQUASH; }
+  sheet(id: Sheet['id']): Sheet | undefined { return this.assets.sheets.get(id); }
+  ink(p: PaletteId, tint: PaletteId | null = null): Ink { return this.ramps.ink(p, tint); }
 
   /**
    * Watches frame times and trades sharpness for speed when the phone falls behind.
@@ -245,7 +262,7 @@ export class Renderer {
 
   // ------------------------------------------------------------- writers
 
-  private mark(x: number, y: number, hw: number, hh: number, rot: number, lift: number, kind: number, up: number, c: Rgb, a: number, p0 = 0, p1 = 0, p2 = 0, add = 0): void {
+  mark(x: number, y: number, hw: number, hh: number, rot: number, lift: number, kind: number, up: number, c: Rgb, a: number, p0 = 0, p1 = 0, p2 = 0, add = 0): void {
     const o = this.shB.next();
     if (o < 0) return;
     const d = this.shB.data;
@@ -270,7 +287,7 @@ export class Renderer {
     return Math.abs(x - this.cx) < this.halfW + r && Math.abs(y - this.cy) * SQUASH < this.halfH + r;
   }
 
-  private flip(sheet: Sheet | undefined, layer: number, x: number, y: number, rot: number, scale: number, time: number, dur: number, loop: boolean, flip: boolean, alpha: number, ink: Ink, gain: number): void {
+  flip(sheet: Sheet | undefined, layer: number, x: number, y: number, rot: number, scale: number, time: number, dur: number, loop: boolean, flip: boolean, alpha: number, ink: Ink, gain: number): void {
     if (!sheet?.tex || time < 0 || this.itemN >= this.items.length) return;
     const w = sheet.span * scale, h = (w * sheet.h) / sheet.w;
     if (!this.seen(x, y, Math.max(w, h))) return;
@@ -294,7 +311,7 @@ export class Renderer {
     const gl = this.gl, b = this.fxB;
     const list = this.items.slice(0, this.itemN).filter((i) => i.layer === layer);
     if (!list.length) return;
-    list.sort((a, c) => (a.sheet.id < c.sheet.id ? -1 : a.sheet.id > c.sheet.id ? 1 : 0));
+    list.sort((a, c) => (orderOf(a.sheet.id) < orderOf(c.sheet.id) ? -1 : orderOf(a.sheet.id) > orderOf(c.sheet.id) ? 1 : 0));
     b.n = 0;
     const runs: { sheet: Sheet; from: number; n: number }[] = [];
     for (const i of list) {
@@ -341,6 +358,10 @@ export class Renderer {
     if (gl.isContextLost() || !this.scene || !this.tile) return;
     const h = w.hero;
     const k = 9;
+    this.zoom = damp(this.zoom, this.zoomTo, 5, o.dt);
+    this.halfW = this.baseW * this.zoom;
+    this.halfH = this.baseH * this.zoom;
+    this.paper = damp(this.paper, o.paper, o.paper ? 16 : 5, o.dt);
     this.cx = damp(this.cx, h.x + h.fx * (h.moving ? 0.55 : 0), k, o.dt);
     this.cy = damp(this.cy, h.y + h.fy * (h.moving ? 0.55 : 0) + (this.lift * this.halfH) / SQUASH, k, o.dt);
     this.collect(w, v, o);
@@ -369,6 +390,7 @@ export class Renderer {
     this.bind(this.fx, v);
     this.drawFx(1, w);
     this.sparks(w, v);
+    if (o.gather) gatherMarks(this, w, o.gather, o.time);
     this.flushShapes(v);
     this.warnings(w, v, o);
     this.drawNumbers(v);
@@ -418,6 +440,8 @@ export class Renderer {
     const S = this.assets.sheets;
     // The formation circle turns in real time while the world stands still.
     if (o.ink > 0.02) this.flip(S.get('runecircle'), 0, w.hero.x, w.hero.y, 0, 0.8 + 0.2 * o.ink, o.time, 1, true, false, o.ink, this.ramps.ink('gold'), 1.15);
+    if (o.gather) gatherItems(this, w, o.gather, o.time);
+    if (w.heaven) heavenItems(this, w, w.heaven, o.time);
     const def = (s: Sheet | undefined): PaletteId => s?.palette ?? 'metal';
     for (const f of v.fxs) {
       const s = S.get(f.id);
@@ -428,6 +452,10 @@ export class Renderer {
       const s = S.get(b.sheet);
       if (!s) continue;
       const c = b.cast, ink = b.palette ? this.ramps.ink(b.palette) : this.ramps.ink(c.tech.palette, c.mini ? null : c.tech.tint);
+      if (b.worm) {
+        bodyWorm(this, b, ink);
+        continue;
+      }
       let alpha = 1;
       if (b.loop) alpha = Math.min(1, b.fxT / 0.1 + 0.2) * (b.delay > 0 && !b.proj ? 0.5 : 1) * clamp((b.life - b.age) / 0.22);
       const grow = b.grow ? 0.7 + 1.05 * clamp(b.age / b.life) : 1;
@@ -477,11 +505,11 @@ export class Renderer {
       if (this.seen(s.x, s.y, 2)) this.mark(s.x, s.y, s.r * 1.25, s.r * 1.25, s.rot, 0, 9, 0, [0.03, 0.045, 0.05], 0.62 * clamp((14 - s.t) / 5) * smooth(0, 0.18, s.t), s.seed);
     }
     this.dangerMarks(w, false);
+    if (v.goals.length) goalMarks(this, v.goals, o.time);
     for (const r of v.rings) {
       const k = r.t / r.dur, c = rgb(PALETTES[r.palette].light), R = r.r * (0.25 + 0.75 * (1 - Math.pow(1 - k, 2.2)));
       this.mark(r.x, r.y, R * 1.12, R * 1.12, 0, 0, 2, 0, c, (1 - k) * 1.1, 0.88, 0.1, 0, 0.9);
     }
-    void o;
   }
 
   private shadows(w: World): void {
@@ -572,7 +600,8 @@ export class Renderer {
     const still = e.freeze > 0 || e.stun > 0;
     const f = Math.floor((e.anim * s.n) / 1.05) % s.n;
     let t = WHITE, k = 0;
-    if (e.flash > 0) k = 0.75;
+    if (e.aimed) { t = GOLDEN; k = 0.55; }
+    else if (e.flash > 0) k = 0.75;
     else if (e.freeze > 0) { t = FROZEN; k = 0.6; }
     else if (e.poison > 0) { t = SICK; k = 0.28; }
     else if (e.bleed > 0) { t = CUT; k = 0.24; }
@@ -590,13 +619,15 @@ export class Renderer {
     const f = h.moving || h.dash > 0 ? Math.floor(h.anim * s.n * 0.95) % s.n : 0;
     const breathe = h.moving ? 0 : Math.sin(o.time * 2.4) * 0.02;
     const W = s.span, H = (W * s.h) / s.w;
+    // Gathered force lifts the hero off the ground.
+    const rise = o.gather ? 0.07 * o.gather.layers + 0.05 * Math.sin(o.time * 5) : w.heaven && !w.heaven.done ? 0.7 + 0.08 * Math.sin(o.time * 4) : 0;
     const ax = h.face < 0 ? 1 - s.anchor[0] : s.anchor[0];
     const uv = this.frameUv(s, f, C, h.face);
     if (h.dash > 0 && alpha === 1) {
       for (let i = 3; i > 0; i--) this.put(h.x - h.fx * i * 0.55, h.y - h.fy * i * 0.55, W, H, ax, s.anchor[1], 0, 0, ...uv, [0.6, 0.85, 1], 0.85, 0.4 - i * 0.1, h.fx * 0.12);
     }
     const blink = h.safe > 0 && h.dash <= 0 && h.hurt > 0 ? 0.55 + 0.45 * Math.sin(o.time * 50) : 1;
-    this.put(h.x, h.y, W, H * (1 + breathe), ax, s.anchor[1], 0, 0, ...uv, h.hurt > 0 ? [1, 0.3, 0.25] : WHITE, h.hurt > 0 ? h.hurt * 2 : 0, blink * alpha, h.moving ? h.fx * 0.05 : 0);
+    this.put(h.x, h.y, W, H * (1 + breathe), ax, s.anchor[1], rise, 0, ...uv, h.hurt > 0 ? [1, 0.3, 0.25] : WHITE, h.hurt > 0 ? h.hurt * 2 : 0, blink * alpha, h.moving ? h.fx * 0.05 : 0);
   }
 
   private sparks(w: World, v: View): void {
@@ -694,6 +725,9 @@ export class Renderer {
     gl.uniform1f(f.u('uHurt'), v.hurt);
     gl.uniform1f(f.u('uAspect'), S.w / S.h);
     gl.uniform3f(f.u('uFlash'), v.flash * 0.25, v.flash * 0.2, v.flash * 0.1);
+    gl.uniform1f(f.u('uPaper'), this.paper < 0.004 ? 0 : this.paper);
+    gl.uniform1f(f.u('uImpact'), v.impact > 0.4 ? 1 : v.impact / 0.4);
+    gl.uniform2f(f.u('uGrain'), this.cx * 0.031, this.cy * 0.025);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND);
   }
@@ -712,9 +746,12 @@ export class Renderer {
     this.flushShapes(calm);
   }
 
+  toScreen(x: number, y: number): [number, number] {
+    return [(((x - this.cx) / this.halfW + 1) / 2) * this.cssW, ((((y - this.cy) * SQUASH) / this.halfH + 1) / 2) * this.cssH];
+  }
+
   /** Screen pixels to world units on the ground. */
   toWorld(x: number, y: number): [number, number] {
     return [this.cx + (x / this.cssW * 2 - 1) * this.halfW, this.cy + ((y / this.cssH * 2 - 1) * this.halfH) / SQUASH];
   }
 }
-void TAU;

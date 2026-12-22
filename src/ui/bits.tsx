@@ -161,6 +161,30 @@ export const pressNow = (run: () => void) => ({
   onClick: (e: MouseEvent) => { if (e.detail === 0) run(); },
 });
 
+/** A button that a thumb can press, hold and drag from. The touch stays with it until the thumb lifts. */
+export const holdNow = (down: (x: number, y: number) => void, move: (x: number, y: number) => void, up: () => void) => ({
+  onPointerDown: (e: PointerEvent) => {
+    e.preventDefault();
+    swallowClick();
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // A synthetic pointer cannot be captured. Events still arrive.
+    }
+    down(e.clientX, e.clientY);
+  },
+  onPointerMove: (e: PointerEvent) => move(e.clientX, e.clientY),
+  onPointerUp: up,
+  onPointerCancel: up,
+  onMouseDown: (e: MouseEvent) => e.preventDefault(),
+  onContextMenu: (e: MouseEvent) => e.preventDefault(),
+  onClick: (e: MouseEvent) => {
+    if (e.detail !== 0) return;
+    down(0, 0);
+    up();
+  },
+});
+
 export const IconBtn = ({ id, label, onClick, sfx = 'select', now = false }: { id: IconId; label: string; onClick: () => void; sfx?: SfxId; now?: boolean }) => {
   const run = (): void => { game.click(sfx); onClick(); };
   return <button type="button" class="iconbtn" aria-label={label} {...(now ? pressNow(run) : { onClick: run })}><Icon id={id} /></button>;

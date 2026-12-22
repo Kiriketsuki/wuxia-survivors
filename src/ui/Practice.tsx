@@ -48,7 +48,7 @@ export function Practice() {
         <div class="bench">
           {have.map((m) => <button type="button" key={m} class="pick" disabled={parts.length >= 3} aria-label={MOVES[m].name} onClick={() => put([...parts, m])}><Seal id={m} size={46} dim={parts.length >= 3} /></button>)}
         </div>
-        <Btn kind="plain" onClick={() => game.toggleDraw()}><Icon id="brush" size={20} /> Practise runes</Btn>
+        <Btn kind="plain" onClick={() => void game.casting.start()}><Icon id="brush" size={20} /> Practise runes</Btn>
       </section>
     </div>
   );

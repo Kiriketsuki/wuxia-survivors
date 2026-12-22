@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { game } from '../app/instance.ts';
-import { loadoutRev, outcome, pauseView, save, screen, storageOk } from '../app/store.ts';
+import { lesson, loadoutRev, outcome, pauseView, save, screen, storageOk } from '../app/store.ts';
 import { clock } from '../core/math.ts';
 import { HEROES } from '../data/heroes.ts';
 import { INNER } from '../data/inner.ts';
@@ -30,7 +30,7 @@ function Arrange() {
   const held = from ? l.slots[from[0]]?.[from[1]] : undefined;
   return (
     <div class="arrange">
-      <p class="how">{held ? `Now tap the place for ${MOVES[held].name}.` : 'Tap two movements to swap them. Order changes the technique.'}</p>
+      <p class="how">{held ? `Now tap the place for ${MOVES[held].name}.` : lesson.value?.say ?? 'Tap two movements to swap them. Order changes the technique.'}</p>
       {l.slots.map((s, i) => {
         const art = findArt(s);
         return (
@@ -74,7 +74,7 @@ export function Pause() {
       <h2>Your techniques</h2>
       <Arrange />
       {inner.length > 0 && <p class="inner">{inner.map((a) => <span key={a.id}><b lang="zh-Hans">{a.seal}</b>{a.name} {l.inner.get(a.id)}</span>)}</p>}
-      <div class="pair"><Btn kind="quiet" onClick={() => (pauseView.value = 'settings')}>Settings</Btn><Btn kind="quiet" onClick={() => (pauseView.value = 'leave')}>Leave run</Btn></div>
+      {!lesson.value && <div class="pair"><Btn kind="quiet" onClick={() => (pauseView.value = 'settings')}>Settings</Btn><Btn kind="quiet" onClick={() => (pauseView.value = 'leave')}>Leave run</Btn></div>}
       <Btn kind="main" onClick={() => game.resume()}>Back to the fight</Btn>
     </div>
   );

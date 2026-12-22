@@ -10,7 +10,7 @@ export interface InputTarget {
   strokeStart(x: number, y: number): boolean;
   strokeMove(x: number, y: number): void;
   strokeEnd(): void;
-  key(name: 'draw' | 'pause'): void;
+  key(name: 'draw' | 'pause' | 'heaven'): void;
 }
 
 const REACH = 52;
@@ -157,6 +157,7 @@ export class Input {
       e.preventDefault();
       this.to.tap();
     } else if (k === 'e') this.to.key('draw');
+    else if (k === 'q') this.to.key('heaven');
     else if (k === 'escape' || k === 'p') this.to.key('pause');
   }
 

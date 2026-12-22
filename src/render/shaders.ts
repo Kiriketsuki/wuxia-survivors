@@ -177,6 +177,24 @@ void main() {
 export const FINAL_FS = `precision mediump float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uGlow; uniform float uInk; uniform float uHurt; uniform float uAspect; uniform vec3 uFlash;
+uniform float uPaper; uniform float uImpact; uniform vec2 uGrain;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+/** The night scene as a painting on rice paper. Figures and shadows become ink, and light becomes pigment. */
+vec3 onPaper(vec3 c, float glow) {
+  vec2 q = (vUv + uGrain) * vec2(1.0, 1.0 / max(uAspect, 0.2));
+  float fibre = noise(q * vec2(140.0, 26.0)) * 0.5 + noise(q * vec2(38.0, 170.0)) * 0.5;
+  vec3 paper = vec3(0.945, 0.905, 0.815) * (0.95 + 0.07 * fibre);
+  float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), g = dot(c, vec3(0.3, 0.55, 0.15));
+  float ink = clamp(smoothstep(0.17, 0.05, g) * 0.9 + smoothstep(0.27, 0.6, g) * 0.8, 0.0, 1.0);
+  float sat = (hi - lo) / max(hi, 0.02);
+  float dye = smoothstep(0.3, 0.75, hi) * smoothstep(0.1, 0.42, sat) + smoothstep(0.75, 1.1, glow) * 0.6;
+  vec3 pigment = c / max(hi, 0.02);
+  pigment = mix(pigment * pigment * 0.86, pigment, smoothstep(0.9, 1.6, glow));
+  vec3 o = paper * (1.0 - ink * vec3(0.86, 0.83, 0.79));
+  return mix(o, pigment * (0.96 - 0.1 * fibre), clamp(dye, 0.0, 0.94));
+}
 void main() {
   vec3 c = texture(uScene, vUv).rgb;
   vec3 b = uGlow > 0.0 ? texture(uBloom, vUv).rgb * uGlow : vec3(0.0);
@@ -188,10 +206,13 @@ void main() {
   float v = smoothstep(0.92, 0.28, length(q) * 1.18);
   c *= mix(0.5, 1.0, v);
   float g = dot(c, vec3(0.3, 0.55, 0.15));
+  if (uPaper > 0.0) c = mix(c, onPaper(c, m) * mix(0.82, 1.0, v), uPaper);
   // Rune mode turns the world to dark ink and leaves the bright qi.
   c = mix(c, vec3(g) * vec3(0.42, 0.5, 0.56), uInk * 0.86 * (1.0 - smoothstep(0.42, 0.9, m)));
   c = mix(c, vec3(0.62, 0.05, 0.04), uHurt * (1.0 - v) * 0.85);
-  c += uFlash;
+  c += uFlash * (1.0 - uPaper);
+  // One moment of black ink on white paper gives a great blow its weight.
+  if (uImpact > 0.0) c = mix(c, mix(vec3(0.96, 0.94, 0.88), vec3(0.03, 0.04, 0.05), smoothstep(0.24, 0.4, g + m * 0.12)), uImpact);
   o = vec4(c, 1.0);
 }`;
 

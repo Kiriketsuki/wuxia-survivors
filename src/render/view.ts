@@ -3,6 +3,7 @@ import type { FxId } from '../data/fx.ts';
 import type { PaletteId } from '../data/movements.ts';
 import type { BurstKind, FxOpts, NumberKind, SfxId, Sink } from '../sim/types.ts';
 import type { Rgb } from './ramps.ts';
+import type { Goal } from './rites.ts';
 
 export interface FxShot { id: FxId; x: number; y: number; t: number; rot: number; scale: number; palette: PaletteId | null; tint: PaletteId | null; alpha: number; speed: number; ground: boolean; flip: boolean }
 export interface RingShot { x: number; y: number; r: number; t: number; dur: number; palette: PaletteId }
@@ -39,6 +40,8 @@ export class View implements Sink {
   readonly boltsShown: BoltShot[] = [];
   readonly numbers: NumberShot[] = [];
   readonly stains: Stain[] = [];
+  /** Golden rings of a lesson. */
+  goals: readonly Goal[] = [];
   // Particles: x, y, height, vx, vy, vz, age, life, size, look, colour, turn
   readonly parts = new Float32Array(MAX_PARTS * 12);
   partN = 0;
@@ -51,10 +54,12 @@ export class View implements Sink {
   freeze = 0;
   hurt = 0;
   flash = 0;
+  /** 1 turns the next frames into black ink on white paper, as a brush blow does in a comic. */
+  impact = 0;
   private time = 0;
   private smallFx = 0;
   onSfx: (id: SfxId, gain: number) => void = () => undefined;
-  onSay: (text: string, sub?: string) => void = () => undefined;
+  onSay: (text: string, sub?: string, kind?: 'heaven' | 'warn') => void = () => undefined;
   onBuzz: (ms: number) => void = () => undefined;
   shakeOn = true;
   numbersOn = true;
@@ -62,7 +67,8 @@ export class View implements Sink {
   reset(): void {
     this.fxs.length = this.rings.length = this.boltsShown.length = this.numbers.length = this.stains.length = 0;
     this.partN = 0;
-    this.shakeAmt = this.punch = this.freeze = this.hurt = this.flash = 0;
+    this.goals = [];
+    this.shakeAmt = this.punch = this.freeze = this.hurt = this.flash = this.impact = 0;
   }
 
   fx(id: FxId, x: number, y: number, o: FxOpts = {}): void {
@@ -151,8 +157,8 @@ export class View implements Sink {
     this.onSfx(id, gain);
   }
 
-  say(text: string, sub?: string): void {
-    this.onSay(text, sub);
+  say(text: string, sub?: string, kind?: 'heaven' | 'warn'): void {
+    this.onSay(text, sub, kind);
   }
 
   buzz(ms: number): void {
@@ -167,6 +173,7 @@ export class View implements Sink {
     this.punch = Math.max(0, this.punch - real * 4);
     this.hurt = Math.max(0, this.hurt - real * 2.4);
     this.flash = Math.max(0, this.flash - real * 4);
+    this.impact = Math.max(0, this.impact - real * 7);
     const s = this.shakeAmt * this.shakeAmt * 0.32;
     this.sx = Math.sin(this.time * 71) * s;
     this.sy = Math.cos(this.time * 57) * s;

@@ -3,50 +3,56 @@ import { findArt } from '../data/arts.ts';
 import { heroOf } from '../data/heroes.ts';
 import { MOVES, MOVE_IDS, type MoveId } from '../data/movements.ts';
 import { stageOf, type Stage } from '../data/stages.ts';
+import { zeroStats } from '../data/stats.ts';
 import { clearRun, parkRun, takeRun } from '../meta/parked.ts';
 import { applyRun, rewardOf, statsOf, type RunResult } from '../meta/progress.ts';
 import { Assets } from '../render/assets.ts';
-import { Renderer } from '../render/renderer.ts';
+import { Renderer, SQUASH } from '../render/renderer.ts';
 import { View } from '../render/view.ts';
 import type { Card, Seat } from '../sim/loadout.ts';
+import { ascend, dip, finale, HARMONY_FULL, HEAVEN_TIME, lift, paint } from '../sim/heaven.ts';
 import type { SfxId } from '../sim/types.ts';
+import { GUARDIANS, LAYERS } from '../sim/will.ts';
 import { RUNE_COST, World } from '../sim/world.ts';
-import { compile, nameOf } from '../technique/compile.ts';
-import { RunePad } from './draw.ts';
+import { compile, nameOf, type Technique } from '../technique/compile.ts';
+import { type CastHost, Casting, type Throw } from './casting.ts';
 import { Input, type InputTarget } from './input.ts';
-import { BOSS_SHEETS, CORE_SHEETS, sheetsOf } from './sheets.ts';
+import { lessonOf } from './lessons.ts';
+import { School } from './school.ts';
+import { BOSS_SHEETS, CORE_SHEETS, GUARDIAN_SHEETS, sheetsOf } from './sheets.ts';
 import { sound } from './sound.ts';
 import type { Track } from '../audio/audio.ts';
 import * as S from './store.ts';
 
-const DRAW_SPEED = 0.05;
-const DRAW_LIMIT = 9;
-/** Time to look for the next rune. The world stands almost still, so a long wait is cheap. */
-const CAST_WAIT = 3;
-const FULL_WAIT = 0.4;
 const HUD_EVERY = 0.09;
 const PRACTICE_FOES = 16;
 const PARK_EVERY = 12;
 
-export class Game implements InputTarget {
+/** From this layer on, a strike shows one frame of black ink on white paper. */
+const IMPACT_FROM = 6;
+
+export class Game implements InputTarget, CastHost {
   readonly view = new View();
-  readonly pad = new RunePad();
+  readonly casting: Casting;
   readonly input: Input;
+  readonly squash = SQUASH;
   private readonly R: Renderer;
   private assets!: Assets;
   world: World | null = null;
   private readonly memory: number;
+  /** No waves, no cards and no pay: the practice hall and the lessons. */
   practice = false;
+  school: School | null = null;
   private stage: Stage = stageOf('bamboo');
   private last = 0;
   private time = 0;
   private speed = 1;
   private ink = 0;
+  /** The point under the thumb while the hero is one with heaven. */
+  private brushAt: [number, number] | null = null;
   private hudT = 0;
   private cardWait = 0;
   private overWait = 0;
-  private drawT = 0;
-  private peekT = 0;
   private bannerKey = 0;
   private bannerT = 0;
   private seenArts = new Set<string>();
@@ -65,9 +71,10 @@ export class Game implements InputTarget {
     const mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
     this.memory = mem;
     this.assets.detail = this.wantedDetail();
+    this.casting = new Casting(this);
     this.input = new Input(touch, this);
     this.view.onSfx = (id, g) => sound.play(id, g);
-    this.view.onSay = (t, s) => this.say(t, s ?? '', t === 'Surrounded' ? 'warn' : 'plain');
+    this.view.onSay = (t, s, kind) => this.say(t, s ?? '', kind ?? (t === 'Surrounded' ? 'warn' : 'plain'));
     this.view.onBuzz = (ms) => this.buzz(ms);
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -179,11 +186,12 @@ export class Game implements InputTarget {
 
   // ------------------------------------------------------------- runs
 
-  async start(practice = false): Promise<void> {
-    const save = S.save.value;
-    const hero = heroOf(save.hero);
+  async start(mode: 'run' | 'practice' | 'lesson' = 'run', lesson = ''): Promise<void> {
+    const save = S.save.value, practice = mode !== 'run', teach = mode === 'lesson';
+    // The texts of the lessons speak of a sword, so they always use the first hero.
+    const hero = heroOf(teach ? 'shen' : save.hero);
     const stage = practice ? stageOf('bamboo') : stageOf(save.stage);
-    const moves = save.moves;
+    const moves = teach ? lessonOf(lesson).known : save.moves;
     const mine = ++this.startId;
     this.starting = true;
     S.notice.value = null;
@@ -214,11 +222,13 @@ export class Game implements InputTarget {
     this.stage = stage;
     this.practice = practice;
     const seed = (Math.random() * 2 ** 31) | 0;
-    const w = new World({ seed, hero, stage, trial: practice ? 0 : Math.min(save.trial, save.trials[stage.id] ?? 0), known: moves, stats: statsOf(save, hero) });
+    const w = new World({ seed, hero, stage, trial: practice ? 0 : Math.min(save.trial, save.trials[stage.id] ?? 0), known: moves, stats: teach ? { ...zeroStats(), chain: 1 } : statsOf(save, hero) });
     this.world = w;
     w.sink = this.view;
     this.view.reset();
-    this.pad.clear();
+    this.school = null;
+    S.lesson.value = null;
+    this.casting.reset();
     this.R.snap(0, 0);
     this.R.freshPace();
     this.resize();
@@ -228,22 +238,25 @@ export class Game implements InputTarget {
     this.seenArts = new Set(save.arts);
     S.known.value = practice ? MOVE_IDS.filter((m) => moves.includes(m)) : moves;
     S.maxChain.value = practice ? 3 : w.maxChain;
-    S.chain.value = [];
     S.banner.value = null;
     S.hint.value = null;
     S.outcome.value = null;
     S.phase.value = 'fight';
     S.loadoutRev.value++;
-    this.R.lift = practice ? 0.42 : 0;
-    if (practice) {
+    this.R.lift = mode === 'practice' ? 0.42 : 0;
+    if (teach) {
+      S.screen.value = 'lesson';
+      this.school = new School(w, this.casting, this.view, lesson);
+    } else if (practice) {
       this.setPractice(w);
       S.screen.value = 'practice';
     } else {
       S.screen.value = 'run';
       this.say(stage.name, stage.cn);
-      void this.assets.need(BOSS_SHEETS);
+      void this.assets.need([...GUARDIAN_SHEETS, ...BOSS_SHEETS]);
     }
-    if (practice) this.show(S.bench.value);
+    if (mode === 'practice') this.show(S.bench.value);
+    if (practice) void this.assets.need(GUARDIAN_SHEETS);
     this.music(practice ? 'title' : stage.id);
     sound.intensity(0);
     this.pushHud();
@@ -288,11 +301,13 @@ export class Game implements InputTarget {
     this.toTitle();
   }
 
-  toTitle(): void {
+  toTitle(to: S.Screen = 'title'): void {
     this.world = null;
     this.practice = false;
+    this.school = null;
+    S.lesson.value = null;
     this.input.release();
-    S.screen.value = 'title';
+    S.screen.value = to;
     S.phase.value = 'fight';
     S.outcome.value = null;
     S.banner.value = null;
@@ -319,7 +334,8 @@ export class Game implements InputTarget {
 
   pause(): void {
     if (!this.world || this.practice || S.screen.value !== 'run') return;
-    if (S.phase.value === 'draw') this.closeDraw();
+    this.casting.close();
+    this.leaveHeaven();
     if (S.phase.value !== 'fight' || this.world.over) return;
     this.input.release();
     S.pauseView.value = 'main';
@@ -346,16 +362,17 @@ export class Game implements InputTarget {
     }
     if (sc === 'run') {
       if (ph === 'fight') this.pause();
-      else if (ph === 'draw') this.closeDraw();
+      else if (ph === 'draw') this.casting.close();
+      else if (ph === 'heaven') this.world?.heaven && finale(this.world, this.world.heaven);
       else if (ph === 'cards') S.placing.value = null;
       else if (ph === 'pause' && S.pauseView.value !== 'main') S.pauseView.value = 'main';
       else if (ph === 'pause') this.resume();
       else if (ph === 'over') this.toTitle();
       return true;
     }
-    if (sc === 'practice') {
-      if (ph === 'draw') this.closeDraw();
-      else this.toTitle();
+    if (sc === 'practice' || sc === 'lesson') {
+      if (ph === 'draw') this.casting.close();
+      else this.toTitle(sc === 'lesson' ? 'lessons' : 'title');
       return true;
     }
     if (sc !== 'title') {
@@ -416,82 +433,95 @@ export class Game implements InputTarget {
     }
   }
 
-  // ------------------------------------------------------------- rune mode
+  // ------------------------------------------------------------- casting
+
+  get unit(): number {
+    return this.R.unit;
+  }
+
+  /** The rune that a new player traces first. */
+  get lessonRune(): MoveId | undefined {
+    if (this.school) return this.school.rune;
+    return S.save.value.runesDrawn === 0 && !this.world?.runes && !this.casting.pad.runes.length ? this.world?.cfg.hero.start : undefined;
+  }
+
+  letGo(): void {
+    this.input.release();
+  }
+
+  takeUp(): void {
+    this.input.resend();
+  }
+
+  /** A technique has left the hero. */
+  onCast(out: { tech: Technique; fresh: boolean }, how: Throw): void {
+    const { ids, layers, painted } = how, t = out.tech, v = this.view, big = layers >= IMPACT_FROM;
+    this.school?.onCast(how);
+    this.speed = 0.35;
+    // Cards must not cover a great blow while it still runs.
+    if (big) this.cardWait = -1.7;
+    v.flash = t.art ? 1 : 0.5 + 0.05 * layers;
+    v.punch = 1;
+    if (big) v.impact = 1;
+    if (t.art) v.shake(1.2);
+    const firstArt = t.art && !this.seenArts.has(t.key);
+    if (firstArt) this.seenArts.add(t.key);
+    const g = GUARDIANS[t.elem];
+    const note = layers >= LAYERS ? `${g.name} answers` : firstArt ? 'Secret art discovered' : t.art ? 'Secret art' : out.fresh && ids.length > 1 ? 'Fresh form, more force' : undefined;
+    this.say(t.name, layers >= LAYERS ? g.cn : t.cn, layers >= LAYERS ? 'guardian' : t.art ? 'art' : 'rune', note);
+    this.learned('rune');
+    if (layers >= 4) this.learned('gather');
+    if (painted) this.learned('path');
+  }
+
+  // ------------------------------------------------------------- One with Heaven
+
+  /** The golden seal beside the brush. */
+  ascend(): void {
+    const w = this.world;
+    if (!w || (S.phase.value !== 'fight' && S.phase.value !== 'draw')) return;
+    this.casting.close();
+    if (!ascend(w)) return;
+    this.input.release();
+    this.brushAt = null;
+    S.phase.value = 'heaven';
+    this.view.impact = 1;
+    this.view.flash = 1;
+    this.buzz(80);
+    this.say('One with Heaven', '天人合一', 'heaven');
+    this.learned('heaven');
+  }
+
+  private leaveHeaven(): void {
+    if (S.phase.value !== 'heaven') return;
+    if (this.world?.heaven && !this.world.heaven.done) finale(this.world, this.world.heaven);
+    this.brushAt = null;
+    S.phase.value = 'fight';
+    this.speed = 0.4;
+    this.input.resend();
+  }
+
+  private stepHeaven(w: World): void {
+    if (!w.heaven || w.over) this.leaveHeaven();
+    else if (w.heaven.done) {
+      this.brushAt = null;
+      if (w.heaven.left < -1.1) this.leaveHeaven();
+    } else if (this.brushAt) {
+      const [x, y] = this.R.toWorld(...this.brushAt);
+      paint(w, x, y);
+    }
+  }
+
+  // ------------------------------------------------------------- input
 
   get steering(): boolean {
     return S.phase.value === 'fight' && !!this.world;
   }
 
+  /** The thumb draws and does not steer. */
   get drawing(): boolean {
-    return S.phase.value === 'draw';
+    return S.phase.value === 'draw' || S.phase.value === 'heaven';
   }
-
-  toggleDraw(): void {
-    if (S.phase.value === 'draw') {
-      if (this.pad.runes.length) this.cast();
-      else this.closeDraw();
-      return;
-    }
-    const w = this.world;
-    if (!w || S.phase.value !== 'fight' || w.over) return;
-    if (w.hero.qi < RUNE_COST[0]) {
-      sound.play('runeFail');
-      this.tell('Not enough qi. It returns with time and with kills.');
-      return;
-    }
-    this.input.release();
-    this.pad.clear();
-    this.drawT = 0;
-    S.chain.value = [];
-    S.guess.value = [];
-    S.missed.value = 0;
-    S.castIn.value = 0;
-    S.maxChain.value = this.practice ? 3 : w.maxChain;
-    S.phase.value = 'draw';
-    sound.play('runeOpen');
-    this.buzz(15);
-  }
-
-  closeDraw(): void {
-    if (S.phase.value !== 'draw') return;
-    this.pad.clear();
-    S.chain.value = [];
-    S.guess.value = [];
-    S.phase.value = 'fight';
-    this.input.resend();
-  }
-
-  /** Takes back the last rune of the chain. */
-  unrune(): void {
-    if (S.phase.value !== 'draw' || !this.pad.undo()) return;
-    S.chain.value = [...this.pad.runes];
-    S.castIn.value = 0;
-    this.click('back');
-  }
-
-  private affordable(): number {
-    const qi = this.world?.hero.qi ?? 0;
-    return Math.min(S.maxChain.value, RUNE_COST.filter((c) => c <= qi).length);
-  }
-
-  private cast(): void {
-    const w = this.world!;
-    const ids = this.pad.runes.map((r) => r.id);
-    const q = this.pad.quality();
-    const out = w.drawn(ids, q);
-    this.closeDraw();
-    this.speed = 0.35;
-    if (!out) return;
-    const t = out.tech;
-    this.view.flash = t.art ? 1 : 0.6;
-    this.view.punch = 1;
-    if (t.art) this.view.shake(1.2);
-    const firstArt = t.art && !this.seenArts.has(t.key);
-    if (firstArt) this.seenArts.add(t.key);
-    this.say(t.name, t.cn, t.art ? 'art' : 'rune', firstArt ? 'Secret art discovered' : t.art ? 'Secret art' : out.fresh && ids.length > 1 ? 'Fresh form, more force' : undefined);
-  }
-
-  // ------------------------------------------------------------- input
 
   steer(x: number, y: number): void {
     if (!this.world) return;
@@ -504,36 +534,35 @@ export class Game implements InputTarget {
   }
 
   strokeStart(x: number, y: number): boolean {
-    if (this.pad.runes.length >= this.affordable()) return false;
-    this.pad.begin(x, y);
-    S.castIn.value = 0;
+    if (S.phase.value !== 'heaven') return this.casting.strokeStart(x, y);
+    this.brushAt = [x, y];
+    dip(this.world!, ...this.R.toWorld(x, y));
+    this.buzz(10);
     return true;
   }
 
   strokeMove(x: number, y: number): void {
-    this.pad.move(x, y);
+    if (S.phase.value === 'heaven') this.brushAt = [x, y];
+    else this.casting.strokeMove(x, y);
   }
 
   strokeEnd(): void {
-    if (!this.pad.down) return;
-    const r = this.pad.end(S.known.value);
-    S.guess.value = [];
-    if (r === 'small') return;
-    if (r === 'unknown') {
-      S.missed.value++;
-      sound.play('runeFail');
-      this.buzz(30);
+    if (S.phase.value !== 'heaven') {
+      this.casting.strokeEnd();
       return;
     }
-    S.chain.value = [...this.pad.runes];
-    sound.note(this.pad.runes.length - 1, r.score);
-    sound.play('runeOk', 0.7);
-    this.buzz(r.grade === 'perfect' ? 28 : 16);
+    this.brushAt = null;
+    if (this.world) lift(this.world);
   }
 
-  key(name: 'draw' | 'pause'): void {
-    if (name === 'draw') this.toggleDraw();
-    else this.back();
+  key(name: 'draw' | 'pause' | 'heaven'): void {
+    if (name === 'pause') this.back();
+    else if (name === 'heaven') this.ascend();
+    else {
+      // A key has no place on the screen, so it opens rune mode without the long press.
+      this.casting.brushDown(0, 0);
+      this.casting.brushUp();
+    }
   }
 
   // ------------------------------------------------------------- loop
@@ -548,11 +577,13 @@ export class Game implements InputTarget {
     this.time += real;
     if (S.phase.value === 'fight' && w.t > 2) this.R.pace(raw);
     const ph = S.phase.value;
-    const goal = ph === 'fight' ? 1 : ph === 'draw' ? DRAW_SPEED : ph === 'over' && !w.over ? 1 : 0;
+    const g = ph === 'draw' ? this.casting.gather : null;
+    const goal = ph === 'fight' || ph === 'heaven' ? 1 : ph === 'draw' ? this.casting.speed : ph === 'over' && !w.over ? 1 : 0;
     this.speed = damp(this.speed, goal, ph === 'fight' ? 7 : 14, real);
     if (ph === 'pause' || ph === 'cards') this.speed = 0;
-    this.ink = damp(this.ink, ph === 'draw' ? 1 : 0, 10, real);
+    this.ink = damp(this.ink, g ? 0.42 : ph === 'draw' ? 1 : 0, 10, real);
     const v = this.view;
+    this.R.zoomTo = g ? 1 + 0.02 * g.layers : ph === 'heaven' ? 1.1 : 1;
     let dt = real * (this.speed < 0.01 ? 0 : this.speed);
     if (v.freeze > 0) {
       v.freeze -= real;
@@ -560,17 +591,23 @@ export class Game implements InputTarget {
     }
     if (dt > 0 && !w.over) {
       w.step(dt);
-      if (this.practice) this.stepPractice(w, dt);
+      if (S.screen.value === 'practice') this.stepPractice(w, dt);
     }
+    this.school?.tick(real);
     const settle = w.over ? real : dt;
     v.step(settle, real);
     if (ph === 'draw' && w.over) {
       this.input.release();
-      this.closeDraw();
-    } else if (ph === 'draw') this.stepDraw(real);
+      this.casting.close();
+    } else if (ph === 'draw') this.casting.step(real);
+    if (ph === 'heaven') this.stepHeaven(w);
     if (ph === 'fight') this.afterStep(w, real);
     this.stepWords(w, real);
-    this.R.frame(w, v, { ink: this.ink, time: this.time, dt: real, heroId: w.cfg.hero.id, strokes: ph === 'draw' ? this.pad.strokes() : [] });
+    const gather = this.casting.look(w), pad = this.casting.pad;
+    this.R.frame(w, v, {
+      ink: this.ink, time: this.time, dt: real, heroId: w.cfg.hero.id, paper: w.heaven && !w.heaven.done ? 1 : 0, gather,
+      strokes: S.phase.value !== 'draw' ? [] : gather ? pad.sink(real, ...this.R.toScreen(w.hero.x, w.hero.y)) : pad.strokes(),
+    });
     if ((this.hudT -= real) <= 0) {
       this.hudT = HUD_EVERY;
       this.pushHud();
@@ -594,22 +631,6 @@ export class Game implements InputTarget {
     } else this.cardWait = 0;
   }
 
-  private stepDraw(real: number): void {
-    const p = this.pad;
-    p.step(real);
-    this.drawT += p.down ? 0 : real;
-    if ((this.peekT -= real) <= 0) {
-      this.peekT = 0.06;
-      if (p.down) S.guess.value = p.peek(S.known.value);
-    }
-    if (p.runes.length && !p.down) {
-      const full = p.runes.length >= this.affordable();
-      const wait = full ? FULL_WAIT : CAST_WAIT;
-      S.castIn.value = clamp(p.idle / wait);
-      if (p.idle >= wait) this.cast();
-    } else if (this.drawT > DRAW_LIMIT) this.closeDraw();
-  }
-
   private stepPractice(w: World, dt: number): void {
     w.pending = 0;
     if (!this.demo.length || S.phase.value !== 'fight') return;
@@ -623,7 +644,7 @@ export class Game implements InputTarget {
 
   say(text: string, sub: string, tone: S.Banner['tone'] = 'plain', note?: string): void {
     S.banner.value = { text, sub, tone, key: ++this.bannerKey, ...(note ? { note } : {}) };
-    this.bannerT = tone === 'art' ? 2.6 : 1.7;
+    this.bannerT = tone === 'art' || tone === 'guardian' || tone === 'heaven' ? 2.6 : 1.7;
   }
 
   /** A short line near the thumb. */
@@ -675,12 +696,14 @@ export class Game implements InputTarget {
   private pushHud(): void {
     const w = this.world;
     if (!w) return;
-    const h = w.hero, b = w.director.boss;
+    const h = w.hero, b = w.director.boss, H = w.heaven;
     S.hud.value = {
-      hp: Math.max(0, h.hp), max: h.max, shield: h.shield, qi: h.qi, qiMax: h.qiMax, level: w.level, xp: clamp(w.xp / w.need), time: w.t,
+      hp: Math.max(0, h.hp), max: h.max, shield: h.shield, qi: Math.max(0, h.qi - this.casting.spent), qiMax: h.qiMax, level: w.level, xp: clamp(w.xp / w.need), time: w.t,
       left: Math.max(0, this.stage.minutes * 60 - w.t), kills: w.kills, dashes: h.dashes, dashMax: h.dashMax,
       techs: w.loadout.ready.map((r) => ({ parts: r.tech.parts, cool: clamp(r.wait / Math.max(0.01, r.full)), name: r.tech.name })),
       boss: b ? { name: b.def.name, hp: clamp(b.hp / b.max) } : null,
+      harmony: w.harmony / HARMONY_FULL,
+      heaven: H && !H.done ? { left: clamp(H.left / HEAVEN_TIME), strokes: H.strokes } : null,
     };
     if (this.practice) return;
     this.view.hurt = Math.max(this.view.hurt, h.hp / h.max < 0.28 ? 0.4 : 0, h.hurt > 0 ? 0.55 : 0);
