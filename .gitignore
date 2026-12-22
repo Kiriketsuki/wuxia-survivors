@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+.gradle/
+local.properties
+*.apk
+*.aab
+*.keystore
+__pycache__/
+test-results/
+playwright-report/
+android/keys/
+android/app/gen/
+tools/vfx/blender.path
