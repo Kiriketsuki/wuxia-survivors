@@ -1,0 +1,142 @@
+[
+  {"id": "LU", "name": "Lung", "cn": "肺经", "full": "手太阴肺经", "elem": "metal", "kind": "principal", "circuit": 1, "cap": "Sword Breath", "capText": "Blades fly faster and metal bites deeper.", "points": [
+    {"code": "LU1", "name": "Zhongfu", "cn": "中府", "sense": "Central Treasury", "stats": {"atk": 3}},
+    {"code": "LU5", "name": "Chize", "cn": "尺泽", "sense": "Cubit Marsh", "stats": {"regen": 0.2}},
+    {"code": "LU7", "name": "Lieque", "cn": "列缺", "sense": "Broken Sequence", "stats": {"cdr": 2}},
+    {"code": "LU9", "name": "Taiyuan", "cn": "太渊", "sense": "Great Abyss", "stats": {"metal": 8}},
+    {"code": "LU11", "name": "Shaoshang", "cn": "少商", "sense": "Lesser Shang", "stats": {"metal": 12, "proj": 20}}
+  ]},
+  {"id": "LI", "name": "Large Intestine", "cn": "大肠经", "full": "手阳明大肠经", "elem": "metal", "kind": "principal", "circuit": 1, "cap": "Iron Forearm", "capText": "Blows glance off you.", "points": [
+    {"code": "LI1", "name": "Shangyang", "cn": "商阳", "sense": "Shang Yang", "stats": {"crit": 1.5}},
+    {"code": "LI4", "name": "Hegu", "cn": "合谷", "sense": "Joining Valley", "stats": {"armor": 1}},
+    {"code": "LI10", "name": "Shousanli", "cn": "手三里", "sense": "Arm Three Miles", "stats": {"atk": 3}},
+    {"code": "LI11", "name": "Quchi", "cn": "曲池", "sense": "Pool at the Bend", "stats": {"metal": 8}},
+    {"code": "LI20", "name": "Yingxiang", "cn": "迎香", "sense": "Welcome Fragrance", "stats": {"metal": 12, "armor": 2}}
+  ]},
+  {"id": "ST", "name": "Stomach", "cn": "胃经", "full": "足阳明胃经", "elem": "earth", "kind": "principal", "circuit": 1, "cap": "Sea of Grain", "capText": "Healing does far more.", "points": [
+    {"code": "ST1", "name": "Chengqi", "cn": "承泣", "sense": "Tear Container", "stats": {"hp": 4}},
+    {"code": "ST25", "name": "Tianshu", "cn": "天枢", "sense": "Heaven's Pivot", "stats": {"regen": 0.2}},
+    {"code": "ST36", "name": "Zusanli", "cn": "足三里", "sense": "Leg Three Miles", "stats": {"hp": 6}},
+    {"code": "ST40", "name": "Fenglong", "cn": "丰隆", "sense": "Abundant Bulge", "stats": {"earth": 8}},
+    {"code": "ST45", "name": "Lidui", "cn": "厉兑", "sense": "Running Point", "stats": {"earth": 12, "heal": 50}}
+  ]},
+  {"id": "SP", "name": "Spleen", "cn": "脾经", "full": "足太阴脾经", "elem": "earth", "kind": "principal", "circuit": 1, "cap": "Holding the Blood", "capText": "Techniques last longer.", "points": [
+    {"code": "SP1", "name": "Yinbai", "cn": "隐白", "sense": "Hidden White", "stats": {"dur": 4}},
+    {"code": "SP3", "name": "Taibai", "cn": "太白", "sense": "Supreme White", "stats": {"hp": 4}},
+    {"code": "SP6", "name": "Sanyinjiao", "cn": "三阴交", "sense": "Three Yin Meeting", "stats": {"regen": 0.3}},
+    {"code": "SP9", "name": "Yinlingquan", "cn": "阴陵泉", "sense": "Yin Mound Spring", "stats": {"earth": 8}},
+    {"code": "SP21", "name": "Dabao", "cn": "大包", "sense": "Great Embrace", "stats": {"earth": 12, "dur": 15}}
+  ]},
+  {"id": "HT", "name": "Heart", "cn": "心经", "full": "手少阴心经", "elem": "fire", "kind": "principal", "circuit": 2, "cap": "Heart Flame", "capText": "Your killing blows burn brighter.", "points": [
+    {"code": "HT1", "name": "Jiquan", "cn": "极泉", "sense": "Summit Spring", "stats": {"atk": 3}},
+    {"code": "HT3", "name": "Shaohai", "cn": "少海", "sense": "Lesser Sea", "stats": {"crit": 1.5}},
+    {"code": "HT5", "name": "Tongli", "cn": "通里", "sense": "Inner Connection", "stats": {"critDmg": 8}},
+    {"code": "HT7", "name": "Shenmen", "cn": "神门", "sense": "Spirit Gate", "stats": {"fire": 8}},
+    {"code": "HT9", "name": "Shaochong", "cn": "少冲", "sense": "Lesser Surge", "stats": {"fire": 12, "crit": 5}}
+  ]},
+  {"id": "SI", "name": "Small Intestine", "cn": "小肠经", "full": "手太阳小肠经", "elem": "fire", "kind": "principal", "circuit": 2, "cap": "Clear from Turbid", "capText": "Qi flows to you from afar.", "points": [
+    {"code": "SI1", "name": "Shaoze", "cn": "少泽", "sense": "Lesser Marsh", "stats": {"pickup": 10}},
+    {"code": "SI3", "name": "Houxi", "cn": "后溪", "sense": "Back Ravine", "stats": {"xp": 3}},
+    {"code": "SI6", "name": "Yanglao", "cn": "养老", "sense": "Nourish the Old", "stats": {"hp": 4}},
+    {"code": "SI11", "name": "Tianzong", "cn": "天宗", "sense": "Heaven's Ancestor", "stats": {"fire": 8}},
+    {"code": "SI19", "name": "Tinggong", "cn": "听宫", "sense": "Listening Palace", "stats": {"fire": 12, "pickup": 40}}
+  ]},
+  {"id": "BL", "name": "Bladder", "cn": "膀胱经", "full": "足太阳膀胱经", "elem": "water", "kind": "principal", "circuit": 2, "cap": "Greater Yang", "capText": "The longest channel hardens the whole body.", "points": [
+    {"code": "BL1", "name": "Jingming", "cn": "睛明", "sense": "Bright Eyes", "stats": {"crit": 1.5}},
+    {"code": "BL13", "name": "Feishu", "cn": "肺俞", "sense": "Lung Hollow", "stats": {"cdr": 2}},
+    {"code": "BL23", "name": "Shenshu", "cn": "肾俞", "sense": "Kidney Hollow", "stats": {"hp": 6}},
+    {"code": "BL40", "name": "Weizhong", "cn": "委中", "sense": "Bend Middle", "stats": {"water": 8}},
+    {"code": "BL67", "name": "Zhiyin", "cn": "至阴", "sense": "Reaching Yin", "stats": {"water": 12, "hp": 15}}
+  ]},
+  {"id": "KI", "name": "Kidney", "cn": "肾经", "full": "足少阴肾经", "elem": "water", "kind": "principal", "circuit": 2, "cap": "Gushing Spring", "capText": "A deeper well of qi for runes.", "points": [
+    {"code": "KI1", "name": "Yongquan", "cn": "涌泉", "sense": "Gushing Spring", "stats": {"speed": 3}},
+    {"code": "KI3", "name": "Taixi", "cn": "太溪", "sense": "Great Ravine", "stats": {"qiMax": 8}},
+    {"code": "KI6", "name": "Zhaohai", "cn": "照海", "sense": "Shining Sea", "stats": {"qiRegen": 6}},
+    {"code": "KI10", "name": "Yingu", "cn": "阴谷", "sense": "Yin Valley", "stats": {"water": 8}},
+    {"code": "KI27", "name": "Shufu", "cn": "俞府", "sense": "Hollow Residence", "stats": {"water": 12, "qiMax": 25}}
+  ]},
+  {"id": "PC", "name": "Pericardium", "cn": "心包经", "full": "手厥阴心包经", "elem": "fire", "kind": "principal", "circuit": 3, "cap": "Palace of Toil", "capText": "Runes strike from the centre of the palm.", "points": [
+    {"code": "PC1", "name": "Tianchi", "cn": "天池", "sense": "Heavenly Pool", "stats": {"hp": 4}},
+    {"code": "PC3", "name": "Quze", "cn": "曲泽", "sense": "Marsh at the Bend", "stats": {"rune": 6}},
+    {"code": "PC6", "name": "Neiguan", "cn": "内关", "sense": "Inner Pass", "stats": {"qiRegen": 6}},
+    {"code": "PC7", "name": "Daling", "cn": "大陵", "sense": "Great Mound", "stats": {"fire": 8}},
+    {"code": "PC8", "name": "Laogong", "cn": "劳宫", "sense": "Palace of Toil", "stats": {"fire": 12, "rune": 20}}
+  ]},
+  {"id": "TE", "name": "Triple Burner", "cn": "三焦经", "full": "手少阳三焦经", "elem": "fire", "kind": "principal", "circuit": 3, "cap": "Three Burners", "capText": "Every technique spreads wider.", "points": [
+    {"code": "TE1", "name": "Guanchong", "cn": "关冲", "sense": "Passage Hub", "stats": {"area": 3}},
+    {"code": "TE4", "name": "Yangchi", "cn": "阳池", "sense": "Yang Pool", "stats": {"cdr": 2}},
+    {"code": "TE5", "name": "Waiguan", "cn": "外关", "sense": "Outer Pass", "stats": {"armor": 1}},
+    {"code": "TE17", "name": "Yifeng", "cn": "翳风", "sense": "Wind Screen", "stats": {"fire": 8}},
+    {"code": "TE23", "name": "Sizhukong", "cn": "丝竹空", "sense": "Silken Bamboo Hollow", "stats": {"fire": 12, "area": 12}}
+  ]},
+  {"id": "GB", "name": "Gallbladder", "cn": "胆经", "full": "足少阳胆经", "elem": "wood", "kind": "principal", "circuit": 3, "cap": "Decisive Courage", "capText": "The first blow on a fresh foe lands harder.", "points": [
+    {"code": "GB1", "name": "Tongziliao", "cn": "瞳子髎", "sense": "Pupil Bone Hole", "stats": {"crit": 1.5}},
+    {"code": "GB20", "name": "Fengchi", "cn": "风池", "sense": "Wind Pool", "stats": {"speed": 3}},
+    {"code": "GB30", "name": "Huantiao", "cn": "环跳", "sense": "Jumping Circle", "stats": {"dashCd": 6}},
+    {"code": "GB34", "name": "Yanglingquan", "cn": "阳陵泉", "sense": "Yang Mound Spring", "stats": {"wood": 8}},
+    {"code": "GB44", "name": "Zuqiaoyin", "cn": "足窍阴", "sense": "Foot Yin Orifice", "stats": {"wood": 12, "opener": 40}}
+  ]},
+  {"id": "LR", "name": "Liver", "cn": "肝经", "full": "足厥阴肝经", "elem": "wood", "kind": "principal", "circuit": 3, "cap": "Stored Anger", "capText": "Kills in quick chain feed your power.", "points": [
+    {"code": "LR1", "name": "Dadun", "cn": "大敦", "sense": "Great Pile", "stats": {"atk": 3}},
+    {"code": "LR3", "name": "Taichong", "cn": "太冲", "sense": "Great Surge", "stats": {"cdr": 2}},
+    {"code": "LR8", "name": "Ququan", "cn": "曲泉", "sense": "Spring at the Bend", "stats": {"critDmg": 8}},
+    {"code": "LR13", "name": "Zhangmen", "cn": "章门", "sense": "Camphorwood Gate", "stats": {"wood": 8}},
+    {"code": "LR14", "name": "Qimen", "cn": "期门", "sense": "Cycle Gate", "stats": {"wood": 12, "fury": 25}}
+  ]},
+  {"id": "DAI", "name": "Belt Vessel", "cn": "带脉", "full": "带脉", "elem": "earth", "kind": "extra", "needs": 1, "cap": "Girdle of Force", "capText": "A wave throws foes back when you are hit.", "points": [
+    {"code": "GB26", "name": "Daimai", "cn": "带脉", "sense": "Belt Channel", "stats": {"armor": 1}},
+    {"code": "GB27", "name": "Wushu", "cn": "五枢", "sense": "Fifth Pivot", "stats": {"hp": 6}},
+    {"code": "GB28", "name": "Weidao", "cn": "维道", "sense": "Linking Path", "stats": {"area": 4}},
+    {"code": "LR13b", "name": "Zhangmen", "cn": "章门", "sense": "Camphorwood Gate", "stats": {"belt": 1}}
+  ]},
+  {"id": "YINQ", "name": "Yin Heel Vessel", "cn": "阴跷脉", "full": "阴跷脉", "elem": "water", "kind": "extra", "needs": 2, "cap": "Step Without Shadow", "capText": "One more lightness dash.", "points": [
+    {"code": "KI6b", "name": "Zhaohai", "cn": "照海", "sense": "Shining Sea", "stats": {"speed": 3}},
+    {"code": "KI8", "name": "Jiaoxin", "cn": "交信", "sense": "Intersecting Reach", "stats": {"dashCd": 8}},
+    {"code": "ST12", "name": "Quepen", "cn": "缺盆", "sense": "Empty Basin", "stats": {"speed": 3}},
+    {"code": "BL1b", "name": "Jingming", "cn": "睛明", "sense": "Bright Eyes", "stats": {"dashN": 1}}
+  ]},
+  {"id": "YANGQ", "name": "Yang Heel Vessel", "cn": "阳跷脉", "full": "阳跷脉", "elem": "fire", "kind": "extra", "needs": 3, "cap": "Blade in the Wind", "capText": "Your dash cuts whatever it crosses.", "points": [
+    {"code": "BL62", "name": "Shenmai", "cn": "申脉", "sense": "Extending Vessel", "stats": {"speed": 3}},
+    {"code": "BL59", "name": "Fuyang", "cn": "跗阳", "sense": "Tarsal Yang", "stats": {"dashCd": 8}},
+    {"code": "SI10", "name": "Naoshu", "cn": "臑俞", "sense": "Upper Arm Hollow", "stats": {"atk": 4}},
+    {"code": "GB20b", "name": "Fengchi", "cn": "风池", "sense": "Wind Pool", "stats": {"dashCut": 1}}
+  ]},
+  {"id": "CHONG", "name": "Penetrating Vessel", "cn": "冲脉", "full": "冲脉", "elem": "wood", "kind": "extra", "needs": 5, "cap": "Sea of Blood", "capText": "You begin each run with one more movement.", "points": [
+    {"code": "ST30", "name": "Qichong", "cn": "气冲", "sense": "Surging Qi", "stats": {"hp": 8}},
+    {"code": "KI11", "name": "Henggu", "cn": "横骨", "sense": "Pubic Bone", "stats": {"regen": 0.4}},
+    {"code": "KI16", "name": "Huangshu", "cn": "肓俞", "sense": "Vitals Hollow", "stats": {"atk": 5}},
+    {"code": "KI21", "name": "Youmen", "cn": "幽门", "sense": "Hidden Gate", "stats": {"startMove": 1}}
+  ]},
+  {"id": "YINW", "name": "Yin Linking Vessel", "cn": "阴维脉", "full": "阴维脉", "elem": "water", "kind": "extra", "needs": 6, "cap": "Returning Breath", "capText": "Once in each run, death lets you go.", "points": [
+    {"code": "KI9", "name": "Zhubin", "cn": "筑宾", "sense": "Guest House", "stats": {"hp": 6}},
+    {"code": "SP13", "name": "Fushe", "cn": "府舍", "sense": "Bowel Abode", "stats": {"regen": 0.4}},
+    {"code": "SP15", "name": "Daheng", "cn": "大横", "sense": "Great Horizontal", "stats": {"heal": 20}},
+    {"code": "CV23", "name": "Lianquan", "cn": "廉泉", "sense": "Ridge Spring", "stats": {"revive": 1}}
+  ]},
+  {"id": "YANGW", "name": "Yang Linking Vessel", "cn": "阳维脉", "full": "阳维脉", "elem": "metal", "kind": "extra", "needs": 7, "cap": "Guard of Wei Qi", "capText": "A shield grows back while you fight.", "points": [
+    {"code": "BL63", "name": "Jinmen", "cn": "金门", "sense": "Golden Gate", "stats": {"armor": 1}},
+    {"code": "GB35", "name": "Yangjiao", "cn": "阳交", "sense": "Yang Intersection", "stats": {"atk": 5}},
+    {"code": "GB21", "name": "Jianjing", "cn": "肩井", "sense": "Shoulder Well", "stats": {"crit": 3}},
+    {"code": "GV15", "name": "Yamen", "cn": "哑门", "sense": "Gate of Muteness", "stats": {"ward": 1}}
+  ]},
+  {"id": "REN", "name": "Conception Vessel", "cn": "任脉", "full": "任脉", "elem": "water", "kind": "extra", "needs": 8, "cap": "Sea of Yin", "capText": "Qi returns half again as fast.", "points": [
+    {"code": "CV1", "name": "Huiyin", "cn": "会阴", "sense": "Meeting of Yin", "stats": {"qiMax": 10}},
+    {"code": "CV4", "name": "Guanyuan", "cn": "关元", "sense": "Origin Pass", "stats": {"hp": 8}},
+    {"code": "CV6", "name": "Qihai", "cn": "气海", "sense": "Sea of Qi", "stats": {"qiRegen": 12}},
+    {"code": "CV8", "name": "Shenque", "cn": "神阙", "sense": "Spirit Gateway", "stats": {"heal": 20}},
+    {"code": "CV12", "name": "Zhongwan", "cn": "中脘", "sense": "Middle Cavity", "stats": {"hp": 8}},
+    {"code": "CV17", "name": "Danzhong", "cn": "膻中", "sense": "Chest Centre", "stats": {"rune": 12}},
+    {"code": "CV22", "name": "Tiantu", "cn": "天突", "sense": "Heaven's Chimney", "stats": {"cdr": 4}},
+    {"code": "CV24", "name": "Chengjiang", "cn": "承浆", "sense": "Saliva Container", "stats": {"qiRegen": 50}}
+  ]},
+  {"id": "DU", "name": "Governing Vessel", "cn": "督脉", "full": "督脉", "elem": "fire", "kind": "extra", "needs": 10, "cap": "Sea of Yang", "capText": "You can hold one more technique.", "points": [
+    {"code": "GV1", "name": "Changqiang", "cn": "长强", "sense": "Long and Strong", "stats": {"atk": 5}},
+    {"code": "GV4", "name": "Mingmen", "cn": "命门", "sense": "Gate of Life", "stats": {"hp": 10}},
+    {"code": "GV9", "name": "Zhiyang", "cn": "至阳", "sense": "Reaching Yang", "stats": {"crit": 4}},
+    {"code": "GV14", "name": "Dazhui", "cn": "大椎", "sense": "Great Vertebra", "stats": {"atk": 6}},
+    {"code": "GV16", "name": "Fengfu", "cn": "风府", "sense": "Wind Palace", "stats": {"speed": 4}},
+    {"code": "GV20", "name": "Baihui", "cn": "百会", "sense": "Hundred Meetings", "stats": {"area": 8}},
+    {"code": "GV24", "name": "Shenting", "cn": "神庭", "sense": "Spirit Court", "stats": {"critDmg": 20}},
+    {"code": "GV26", "name": "Renzhong", "cn": "人中", "sense": "Human Centre", "stats": {"slot": 1}}
+  ]}
+]
