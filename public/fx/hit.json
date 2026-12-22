@@ -1,1 +1,1 @@
-{"id": "hit", "w": 80, "h": 80, "n": 5, "cols": 3, "rows": 2, "cover": true, "loop": false, "fps": 30, "span": 2.2, "view": "top", "anchor": [0.5, 0.5], "palette": "metal"}
+{"id": "hit", "w": 160, "h": 160, "n": 10, "cols": 5, "rows": 2, "cover": true, "loop": false, "fps": 30, "span": 2.2, "view": "top", "anchor": [0.5, 0.5], "palette": "metal"}

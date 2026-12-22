@@ -240,6 +240,9 @@ def main() -> None:
         except Exception:
             pass
     raw = np.load(os.path.join(out, "raw.npy"))
+    if full and raw.shape[:3] != (meta["frames"], meta["size"][1], meta["size"][0]):
+        # The last render was a draft or a single frame. Its sheet would not fit the manifest of the game.
+        sys.exit(f"{o.id}: the last render is not a full one. Run fx.py {o.id} without options first.")
     s, a, border = grade(raw, meta)
     warn, info = quality(s, a, meta, border)
     sheet(s, a, meta, os.path.join(out, "sheet.png"))
