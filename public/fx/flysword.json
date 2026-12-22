@@ -1,0 +1,1 @@
+{"id": "flysword", "w": 256, "h": 96, "n": 12, "cols": 3, "rows": 4, "cover": true, "loop": true, "fps": 24, "span": 3.2, "view": "top", "anchor": [0.62, 0.5], "palette": "metal"}

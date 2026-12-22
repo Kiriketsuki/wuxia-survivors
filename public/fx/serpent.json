@@ -1,0 +1,1 @@
+{"id": "serpent", "w": 384, "h": 160, "n": 16, "cols": 4, "rows": 4, "cover": true, "loop": true, "fps": 24, "span": 5.5, "view": "top", "anchor": [0.7, 0.5], "palette": "poison"}

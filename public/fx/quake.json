@@ -1,0 +1,1 @@
+{"id": "quake", "w": 448, "h": 448, "n": 26, "cols": 7, "rows": 4, "cover": true, "loop": false, "fps": 30, "span": 9, "view": "top", "anchor": [0.5, 0.5], "palette": "earth"}

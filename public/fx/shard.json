@@ -1,0 +1,1 @@
+{"id": "shard", "w": 96, "h": 64, "n": 8, "cols": 3, "rows": 3, "cover": true, "loop": true, "fps": 20, "span": 1.6, "view": "top", "anchor": [0.6, 0.5], "palette": "danger"}
