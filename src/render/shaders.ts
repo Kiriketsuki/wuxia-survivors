@@ -36,7 +36,8 @@ void main() {
 }`;
 
 export const FX_FS = `precision mediump float;
-in vec2 vA; in vec2 vB; in highp vec2 vNear; flat in vec4 vInk;
+// A sheet is up to 4096 pixels wide, and 16 bits can only name every second one of them.
+in highp vec2 vA; in highp vec2 vB; in highp vec2 vNear; flat in vec4 vInk;
 // Both shaders read this uniform, so its precision must match the vertex shader.
 uniform highp vec4 uHero;
 uniform sampler2D uSheet; uniform sampler2D uRamp; uniform float uRows;
@@ -69,7 +70,7 @@ void main() {
 }`;
 
 export const SPRITE_FS = `precision mediump float;
-in vec2 vUv; flat in vec4 vTint; flat in vec4 vMore; flat in float vTex;
+in highp vec2 vUv; flat in vec4 vTint; flat in vec4 vMore; flat in float vTex;
 uniform sampler2D uT0; uniform sampler2D uT1; uniform sampler2D uT2;
 out vec4 o;
 void main() {
@@ -156,7 +157,7 @@ void main() {
   o = vec4(c * uMood, 1.0);
 }`;
 
-export const COPY_FS = `precision mediump float;
+export const COPY_FS = `precision highp float;
 in vec2 vUv; out vec4 o; uniform sampler2D uSrc; uniform vec2 uPx; uniform float uMode;
 void main() {
   if (uMode < 0.5) {            // keep the bright part, four taps
