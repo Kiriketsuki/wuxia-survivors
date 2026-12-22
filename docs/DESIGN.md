@@ -5,7 +5,7 @@ A survivors-like for one thumb in portrait mode on Android. The hero attacks alo
 ## Pillars
 
 1. **Mix movements.** 30 movements combine into techniques of up to three parts. Every order gives a different technique.
-2. **Draw runes.** Each movement has a one-stroke rune. A drawn chain of runes casts a fused technique at once.
+2. **Draw, hold, paint, let go.** Each movement has a one-stroke rune. One gesture draws it, gathers force and paints the path of the strike.
 3. **Open meridians.** Runs earn true qi. True qi opens acupoints on 12 principal meridians and 8 extraordinary vessels.
 4. **Spectacle in the effects.** Characters stay plain. Blender renders every fight effect.
 
@@ -15,7 +15,12 @@ A survivors-like for one thumb in portrait mode on Android. The hero attacks alo
 |---|---|
 | Drag anywhere | Move. The stick appears under the thumb. |
 | Short tap | Lightness dash in the facing direction. It gives a moment of safety. |
-| Brush button, bottom corner | Time slows. Draw one to three runes. Press Cast, or wait three seconds. Tap the last seal to take it back. |
+| Brush button, bottom corner | Time slows. Draw one to three runes, or tap them on the page. Tap the last seal to take it back. |
+| Hold still after a rune | The rune locks and force gathers. The thumb now owns a brush tip on the ground. |
+| Drag while holding | The tip moves 2.1 times as far as the thumb and paints the path. |
+| Lift | The technique leaves. Without a path it finds its own target. |
+| Long press on the brush button | Repeats the last chain. The same thumb paints the path. |
+| Golden seal above the brush | One with Heaven |
 
 All menus put their main buttons in the lower half of the screen. Settings can move the brush button to the left corner.
 
@@ -37,9 +42,63 @@ Each opening gives one more strike at rank 3 and at rank 5. A new flow or close 
 
 ## Runes
 
-A drawn chain costs 20, 36 or 48 qi. Qi returns slowly with time and with kills, so a player casts about once in nine seconds. A cast hits about five times as hard as the same technique on its own. Three things raise it: clean strokes, a chain that was not drawn in the last minute, and the level of the hero. Runes do 20 to 30% of all damage.
-
 The recogniser compares strokes in order and keeps their rotation. All 30 shapes together reach 98% with normal hand noise. A test guards 97%, so check a new shape against the others first.
+
+Nobody has to know the shapes. `src/rune/guide.ts` foresees how an unfinished stroke may go on and draws the rest of up to four runes from the thumb. After a third of a stroke the right rune is always among them. The idea is OctoPocus by Bau and Mackay, 2008.
+
+- A thumb that rests 0.24 seconds locks the rune. When a longer rune starts in the same way, it takes 0.46 seconds, and a label shows what would lock.
+- When most of a rune is there and nothing else fits, the brush finishes it.
+- A thumb that rests for a moment and drags on at once also counts. The part up to the rest is the rune, and the part after it is the path.
+- A tap on the page writes a rune with a low score, so it is weaker than a drawn one.
+
+## Force
+
+A drawn chain costs 20, 36 or 48 qi. Each layer after the first adds 6 qi, 4.5% size and more damage. The ninth layer hits 3.2 times as hard as the first and costs twice the qi of a full chain. A cast from the first layer hits about five times as hard as the same technique on its own. Clean strokes, a chain that was not drawn in the last minute, and the level of the hero add to that.
+
+At the ninth layer the element of the opening wakes its guardian.
+
+| Element | Guardian | Blow |
+|---|---|---|
+| Wood | Azure Dragon | A long dragon bends along the path, draws foes in and heals the hero |
+| Fire | Vermilion Bird | A bird of fire flies the path and leaves explosions |
+| Earth | Golden Giant | Three giant palms fall along the path |
+| Metal | River of Swords | Sixty swords stream along the path, and a great one falls at its end |
+| Water | Black Tide | A wave pushes foes along the path and freezes them |
+
+## Painted paths
+
+`src/sim/forms.ts` says how each of the 30 openings follows a path. Most of them repeat their strike along it. Others travel it: swords, darts, cranes, the twister, the vortex, the bell and the dragon.
+
+`src/sim/strands.ts` turns the painted path into the lines that the technique takes, and the screen shows the same lines while the player still paints. So a flow has a second rule here, next to its rule for plain casts.
+
+| Flow | What it does to the path |
+|---|---|
+| Five Petal | Five paths in a star round the hero |
+| Circling | Three paths, one after the other, round the hero |
+| Crossing | Two lighter paths fork off |
+| Mirrored | A second path on the other side of the hero |
+| Manifold | Three thinner paths beside it |
+| Falling | Three tracks that land at once |
+| Threefold, Echoing, Returning | The path runs again, as an afterimage or backwards |
+| Coiling, Spiralling, Reeling | It weaves, winds in loops or staggers |
+| Blooming | Strikes grow from start to end |
+| Seeking | It bends towards foes beside it |
+
+A path longer than 9 units spreads its force, and circles on one spot count less each time.
+
+## Strokes that stay
+
+A painted path keeps its colour on the ground for 14 seconds, up to six at once. When a path of another element comes within 1.25 units, the stroke bursts from the crossing to both ends, and each stroke that touches it follows. The feeding cycle adds 50% damage, the breaking cycle adds critical force. While the player paints, strokes that would burst glow.
+
+## One with Heaven
+
+Kills and casts fill harmony, about once in 70 seconds. The hero then paints for seven seconds. Foes keep 12% of their speed, and the renderer shows the night as ink on rice paper. Each stroke takes the next element of the feeding cycle. When the time is over, all marks burst, and a full circle of five strokes adds a blow to the whole field. A boss takes a fifth of this damage.
+
+Runes and painting do 30 to 45% of all damage in the hands of a middling bot.
+
+## Lessons
+
+`src/app/lessons.ts` holds the lessons as data: what the master says, which gesture the ghost thumb shows, how the field looks and when a step is done. `src/app/school.ts` runs them. A new player starts with the first one. Each pays 25 true qi once.
 
 ## Progression
 
@@ -52,7 +111,7 @@ The recogniser compares strokes in order and keeps their rotation. All 30 shapes
 | Heroes | 6, 14, 26 and 40 open points | Five heroes, one for each element |
 | Trials | A win on the highest step | Harder foes and more true qi |
 
-Targets, measured with `npm run balance` and a bot of middling skill: a new save wins stage 1 in 30 to 45% of runs. All 100 points take 45 to 60 runs. A boss fight lasts 25 to 70 seconds, and a boss loses patience after 75.
+Targets, measured with `npm run balance` and a bot of middling skill: a new save wins stage 1 in 40 to 50% of runs, and in about 30% without gathered force. All 100 points take 45 to 60 runs. A boss fight lasts 25 to 70 seconds, and a boss loses patience after 75.
 
 ## What must stay visible
 
@@ -205,4 +264,12 @@ The table holds the packed values. Size is width x height in pixels. Span is the
 | aura | top | 256x256 | 24 loop | 4.1 | .5,.5 | danger | A slow turning ring of brush strokes below an elite enemy. |
 | acupoint | top | 256x256 | 24 | 4.2 | .5,.5 | gold | A meridian point opens. A dot flares, rings pass, threads of qi spread like roots. |
 | burn | tilt | 96x128 | 12 loop | 1.6 | .5,.15 | fire | Small flames that lick up round a burning enemy. |
+| gather | top | 416x416 | 24 loop | 8.4 | .5,.5 | gold | Qi rushes in from all sides in winding streams while force gathers. |
+| inkstroke | top | 176x128 | 12 loop | 2.7 | .5,.5 | gold | One chunk of a wide glowing brush stroke. Many of them make a painted path. |
+| dragonhead | top | 384x336 | 14 loop | 6 | .42,.4 | gold | Head of the dragon that bends along a path. The neck ends at the anchor. |
+| dragonbody | top | 176x176 | 12 loop | 2.5 | .5,.46 | gold | One ring of its body. The next ring covers its front, as roof tiles do. |
+| dragontail | top | 256x144 | 12 loop | 4.1 | .86,.5 | gold | The taper that ends in a brush of flame. |
+| phoenix | top | 512x448 | 16 loop | 10.2 | .6,.5 | fire | The Vermilion Bird, seen from above, with five burning tail plumes. |
+| wave | top | 448x480 | 16 loop | 9.5 | .62,.5 | water | The Black Tide. A bowed crest with claws of foam and ink in its wake. |
+| giant | tilt | 512x456 | 24 | 10.8 | .5,.185 | gold | The Golden Giant with fourteen arms and a burning wheel. He drives one palm down. |
 | shard | top | 96x64 | 8 loop | 1.6 | .6,.5 | danger | An enemy bolt that flies to +x. Dangerous, dark centre, bright rim. |

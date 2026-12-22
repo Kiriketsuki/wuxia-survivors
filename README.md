@@ -5,9 +5,14 @@
 A survivors-like for one thumb, in portrait mode, for Android phones and browsers. The world is an ink painting at night. Characters stay plain, and Blender renders every fight effect.
 
 - **30 movements** fill three positions: opening, flow and close. That gives 27,930 techniques, and all of them work.
-- **Rune drawing.** Each movement has a one-stroke rune. Time slows, you draw up to three runes, and they fuse into one cast.
+- **One gesture for a spell.** Draw a rune, keep your thumb down, drag, let go. While you draw, lines show how each rune goes on, so nobody has to learn 30 shapes by heart.
+- **Force builds up.** Holding gathers up to nine layers of force. The ninth wakes a guardian: a dragon, a phoenix, a golden giant, a river of swords or a black tide.
+- **You paint where it goes.** The technique runs along the path that your thumb paints. The flow of the technique bends that path, splits it or turns it into a star of five.
+- **Strokes stay.** A painted path leaves its colour on the ground. Cross it with another element, and all strokes that touch burst in a chain.
+- **One with Heaven.** When harmony is full, the night turns into bright rice paper for seven seconds, and your thumb paints strikes straight onto the field.
 - **Meridians.** Runs earn true qi, which opens 100 real acupoints on 12 principal channels and 8 extraordinary vessels.
 - 24 secret arts, 5 heroes, 3 stages with bosses, trial steps for later.
+- Eight short lessons and a handbook teach all of it on the field.
 
 ## Download
 
@@ -19,9 +24,14 @@ Get the newest [WuxiaSurvivors.apk](https://github.com/Kiriketsuki/wuxia-survivo
 |---|---|
 | Drag anywhere | Move |
 | Short tap | Dash. Nothing can hurt you while you dash. |
-| Brush button, then draw | Cast a rune, or a chain of runes |
+| Brush button, then draw or tap a rune | Write a rune. Lift the thumb to add another one. |
+| Hold at the end of a rune | Gather force, layer by layer |
+| Drag while you hold | Paint the path |
+| Let go | Strike |
+| Long press on the brush | Repeat the last technique. Drag from there to paint its path. |
+| Golden seal above the brush | Become one with heaven, then paint over your foes |
 
-A keyboard works too: WASD or arrow keys, Space to dash, E to draw with the mouse, Escape to pause.
+A keyboard works too: WASD or arrow keys, Space to dash, E to draw with the mouse, Q for One with Heaven, Escape to pause.
 
 ## Run it
 
@@ -78,7 +88,7 @@ These need Blender 5.3 and Python with NumPy, SciPy and Pillow. The tool finds B
 A push to `main` builds and tests the APK. To publish one, raise `version` in `package.json`, run `npm install --package-lock-only`, commit, and push a tag with the same number:
 
 ```sh
-git tag v0.1.1 && git push origin v0.1.1
+git tag v0.2.0 && git push origin v0.2.0
 ```
 
 The workflow signs with the key in the repository secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. Without them it signs with a new key each time, so such a build cannot update an installed game.
