@@ -10,7 +10,7 @@ const TRIAL_HP = 1.46;
 const TRIAL_BOSS = 1.15;
 const TRIAL_DMG = 1.13;
 /** Boss life against the table, so that a good build needs 25 to 70 seconds. */
-const BOSS_LIFE = 3.6;
+const BOSS_LIFE = 5;
 const RAMP = 5;
 const RAMP_FROM = 0.35;
 

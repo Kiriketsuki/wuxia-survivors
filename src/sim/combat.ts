@@ -6,6 +6,8 @@ import type { World } from './world.ts';
 const CRIT_BASE = 0.05;
 const CRIT_FORCE = 1.6;
 const CHILLS_TO_FREEZE = 3;
+/** Share of a painted strike that a boss takes. */
+const BOSS_RESISTS = 0.2;
 
 interface Blow {
   readonly cast: Cast | null;
@@ -105,6 +107,7 @@ export function hurt(w: World, e: Enemy, raw: number, o: Blow): boolean {
   if (e.freeze > 0) d *= 1.25;
   if (!o.pierce && !o.dot) d = Math.max(d * 0.25, d - e.armor);
   const c = o.cast;
+  if (c?.heaven && e.boss) d *= BOSS_RESISTS;
   if (c?.tech.close === 'thrust' && !c.mini && !o.dot) {
     const line = CLOSES.thrust.power * Math.min(1.7, c.tech.closeMul);
     const left = (e.hp - d) / e.max;

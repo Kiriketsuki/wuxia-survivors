@@ -27,11 +27,12 @@ export function saveWith(points: number, moves: number, seed: number): Save {
 
 export interface Setup {
   readonly name: string; readonly stage: string; readonly trial?: number; readonly points: number; readonly moves: number;
-  readonly skill?: number; readonly draw?: BotRun['draw']; readonly hero?: string; readonly want?: string;
+  readonly skill?: number; readonly draw?: BotRun['draw']; readonly gather?: boolean; readonly hero?: string; readonly want?: string;
 }
 
 export const LADDER: readonly Setup[] = [
   { name: 'stage 1, new player', stage: 'bamboo', points: 0, moves: 8, want: '30 to 45%' },
+  { name: 'stage 1, plain runes', stage: 'bamboo', points: 0, moves: 8, gather: false },
   { name: 'stage 1, never draws', stage: 'bamboo', points: 0, moves: 8, draw: 'never', want: 'clearly less' },
   { name: 'stage 1, draws well', stage: 'bamboo', points: 0, moves: 8, draw: 'well', want: 'clearly more, runes 20 to 35%' },
   { name: 'stage 1, 20 points', stage: 'bamboo', points: 20, moves: 12, want: '75%' },
@@ -48,7 +49,7 @@ export function jobsFor(c: Setup, n: number): BotRun[] {
   return Array.from({ length: n }, (_, i): BotRun => {
     const s = saveWith(c.points, c.moves, i + 1);
     const hero = c.hero ?? 'shen';
-    return { seed: 101 + i * 37, hero, stage: c.stage, trial: c.trial ?? 0, known: s.moves, meta: statsOf(s, heroOf(hero)), skill: c.skill ?? 0.75, draw: c.draw };
+    return { seed: 101 + i * 37, hero, stage: c.stage, trial: c.trial ?? 0, known: s.moves, meta: statsOf(s, heroOf(hero)), skill: c.skill ?? 0.75, draw: c.draw, gather: c.gather };
   });
 }
 

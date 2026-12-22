@@ -11,10 +11,12 @@ import { Director } from './director.ts';
 import { bend } from './flows.ts';
 import { stepFoes, stepHazards } from './foes.ts';
 import { Grid } from './grid.ts';
+import { harmonize, harmonyOfCast, harmonyOfKill, HEAVEN_CALM, type Heaven, stepHeaven } from './heaven.ts';
 import { Loadout } from './loadout.ts';
 import { fillBody, stepBody } from './motion.ts';
 import { OPENINGS } from './openings.ts';
 import { dropFrom, stepPickups } from './pickups.ts';
+import { elemOf, LAYER_COST, LAYERS, layerForce, layerSize, ownWay, PLAIN, send, wake, type Will } from './will.ts';
 import {
   Body, Enemy, MAX_BODIES, MAX_ENEMIES, NULL_SINK,
   type Bolt, type BodyInit, type Cast, type Hazard, type Pickup, type Shot, type Sink,
@@ -40,6 +42,8 @@ const BASE_DAMAGE = 10;
 export const RUNE_COST = [20, 36, 48] as const;
 /** A rune cast hits this many times harder than the same technique on its own. */
 const RUNE_FORCE = 5;
+/** The ninth layer wakes a guardian. Its blow has this share of the force of the technique. */
+const GUARD_FORCE = 0.62;
 /** Seconds between the pillar of light and the strike of a drawn technique. */
 const CAST_LEAD = 0.2;
 /** The Swift flow shortens a wait. A drawn chain has none, so it gives qi back instead. */
@@ -98,6 +102,11 @@ export class World {
   best = 0;
   fury = 0;
   furyT = 0;
+  /** Fills with kills and drawn techniques. At 100 the hero can become one with heaven. */
+  harmony = 0;
+  heaven: Heaven | null = null;
+  /** True lets techniques strike where the hero walks. Otherwise they find the nearest foe. */
+  facing = false;
   /** Half size of the visible ground. The game sets it from the screen. */
   viewW = 6;
   viewH = 14;
@@ -161,8 +170,10 @@ export class World {
     this.t += dt;
     this.moveHero(dt);
     this.grid.build(this.foes);
-    this.director.step(dt);
-    this.loadout.step(dt);
+    // One with Heaven slows the world and not the hero.
+    const calm = dt * (this.heaven ? HEAVEN_CALM : 1);
+    this.director.step(calm);
+    if (!this.heaven) this.loadout.step(dt);
     for (let i = 0; i < this.queue.length; i++) {
       const q = this.queue[i]!;
       if ((q.t -= dt) > 0) continue;
@@ -172,8 +183,9 @@ export class World {
       q.run();
     }
     for (let i = 0; i < this.bodies.length; i++) stepBody(this, this.bodies[i]!, dt);
-    stepFoes(this, dt);
-    stepHazards(this, dt);
+    stepFoes(this, calm);
+    stepHazards(this, calm);
+    stepHeaven(this, dt);
     stepPickups(this, dt);
     this.levelUp();
     this.sweep();
@@ -238,10 +250,26 @@ export class World {
 
   // ------------------------------------------------------------- casting
 
-  private newCast(tech: Technique, power: number, rune: boolean, mini: boolean): Cast {
+  newCast(tech: Technique, power: number, rune: boolean, mini: boolean, layers = 1): Cast {
     const s = this.stats;
     const base = BASE_DAMAGE * (1 + s.atk / 100) * (1 + s[tech.elem] / 100) * tech.mods.dmg * power;
-    return { tech, base, rune, mini, procs: tech.close ? CLOSES[tech.close].max : 0, hits: 0, leeched: 0 };
+    // Each second layer adds a finishing strike, so a gathered technique also closes with more.
+    const procs = tech.close ? CLOSES[tech.close].max + (layers >> 1) : 0;
+    return { tech, base, rune, mini, size: layerSize(layers), procs, hits: 0, leeched: 0 };
+  }
+
+  /** Size of all strikes of one cast against the numbers in its opening. */
+  areaOf(c: Cast): number {
+    return (c.mini ? 0.62 : c.tech.mods.area) * (1 + this.stats.area / 100) * (c.rune ? (c.mini ? 1.15 : 1.35) : 1) * c.size;
+  }
+
+  sound(open: MoveId): void {
+    this.sink.sfx(OPENINGS[open].sfx);
+  }
+
+  /** A blow without a body, for strikes that reach the whole field. */
+  smite(e: Enemy, c: Cast, power: number): void {
+    hurt(this, e, c.base * power, { cast: c, kind: 'crit', pierce: true });
   }
 
   private shot(cast: Cast, x: number, y: number, aim: number): Shot {
@@ -249,13 +277,15 @@ export class World {
   }
 
   /** Casts a technique from the hero. Returns false when no foe is in reach. */
-  cast(tech: Technique, power = 1, rune = false, again = false): boolean {
+  cast(tech: Technique, power = 1, rune = false, again = false, layers = 1): boolean {
     const h = this.hero, def = OPENINGS[tech.open], m = tech.mods;
     const reach = def.reach * (rune ? 1.5 : 1) * Math.sqrt(m.area) * (m.sky ? 1.6 : 1);
-    const foe = def.aim === 'crowd' ? this.crowd(h.x, h.y, reach) : this.nearest(h.x, h.y, reach);
+    let foe = def.aim === 'crowd' ? this.crowd(h.x, h.y, reach) : this.nearest(h.x, h.y, reach);
     if (!foe && !rune) return false;
-    const aim = foe ? Math.atan2(foe.y - h.y, foe.x - h.x) : Math.atan2(h.fy, h.fx);
-    const c = this.newCast(tech, power, rune, false);
+    const ahead = this.facing && !rune;
+    const aim = foe && !ahead ? Math.atan2(foe.y - h.y, foe.x - h.x) : Math.atan2(h.fy, h.fx);
+    if (ahead) foe = this.nearest(h.x + h.fx * reach * 0.5, h.y + h.fy * reach * 0.5, reach * 0.4);
+    const c = this.newCast(tech, power, rune, false, layers);
     this.found.add(tech.key);
     if (m.leech) this.payLife(0.01);
     if (m.ward) this.shield(rune ? 0.09 : 0.03);
@@ -298,7 +328,7 @@ export class World {
     if (tech.close === 'mirror' && !again && this.rng.chance(CLOSES.mirror.chance * Math.min(1.8, tech.closeMul))) {
       this.later(0.4, () => {
         this.sink.fx('mirror', h.x, h.y, { scale: 0.5, alpha: 0.7 });
-        this.cast(tech, power, rune, true);
+        this.cast(tech, power, rune, true, layers);
       });
     }
     return true;
@@ -309,7 +339,7 @@ export class World {
     if (this.bodies.length > MAX_BODIES * 0.82) return;
     let tech = this.minis.get(id);
     if (!tech) this.minis.set(id, (tech = compile([id])));
-    const c: Cast = { tech, base: from.base, rune: from.rune, mini: true, procs: 0, hits: 0, leeched: 0 };
+    const c: Cast = { tech, base: from.base, rune: from.rune, mini: true, size: Math.sqrt(from.size), procs: 0, hits: 0, leeched: 0 };
     const s = this.shot(c, x, y, aim);
     s.tx = x;
     s.ty = y;
@@ -318,10 +348,11 @@ export class World {
   }
 
   /** Runs a drawn chain. Returns what happened, so the screen can show it. */
-  drawn(ids: readonly MoveId[], quality: number): { tech: Technique; fresh: boolean } | null {
+  drawn(ids: readonly MoveId[], quality: number, will: Will = PLAIN): { tech: Technique; fresh: boolean } | null {
     const chain = ids.slice(0, this.maxChain);
     if (!chain.length || this.over) return null;
-    const cost = RUNE_COST[chain.length - 1]!;
+    const layers = clamp(Math.floor(will.layers), 1, LAYERS);
+    const cost = RUNE_COST[chain.length - 1]! + (layers - 1) * LAYER_COST;
     const h = this.hero;
     if (h.qi < cost) return null;
     h.qi -= cost;
@@ -331,16 +362,23 @@ export class World {
     this.freshAt.set(tech.key, this.t);
     // Level growth keeps runes useful late in a run, when automatic techniques have high ranks.
     const growth = 1 + this.level * 0.02;
-    const power = RUNE_FORCE * (0.55 + 0.8 * quality) * (1 + this.stats.rune / 100) * (fresh ? 1 + FRESH_FORCE : 1) * growth;
+    const power = RUNE_FORCE * (0.55 + 0.8 * quality) * (1 + this.stats.rune / 100) * (fresh ? 1 + FRESH_FORCE : 1) * growth * layerForce(layers);
     this.runes++;
+    harmonize(this, harmonyOfCast(layers, fresh));
     h.safe = Math.max(h.safe, 0.6);
     if (tech.flow === 'leopard') h.qi = Math.min(h.qiMax, h.qi + cost * SWIFT_REFUND);
-    this.sink.fx('castburst', h.x, h.y, { palette: 'gold', speed: 1.6, alpha: 0.7 });
+    this.sink.fx('castburst', h.x, h.y, { palette: 'gold', speed: 1.6, alpha: 0.7, scale: 0.9 + 0.07 * layers });
     this.sink.sfx('cast');
-    this.sink.shake(0.5);
-    this.sink.buzz(35);
+    if (layers >= 5) this.sink.sfx('release');
+    this.sink.shake(0.4 + 0.1 * layers);
+    this.sink.buzz(30 + 8 * layers);
     // The pillar announces the technique. The strike follows it, so the two do not hide each other.
-    this.later(CAST_LEAD, () => this.cast(tech, power, true));
+    this.later(CAST_LEAD, () => {
+      const path = will.path;
+      if (path) send(this, tech, power, will, path);
+      else this.cast(tech, power, true, false, layers);
+      if (layers >= LAYERS) wake(this, elemOf(tech), power * GUARD_FORCE, path ?? ownWay(this));
+    });
     return { tech, fresh };
   }
 
@@ -348,7 +386,7 @@ export class World {
 
   emit(s: Shot, b: BodyInit): void {
     const c = s.cast, m = c.tech.mods;
-    if (c.mini || b.solo) {
+    if (c.mini || b.solo || s.guided) {
       this.place(s, b, 0, 1, 0, 0);
       return;
     }
@@ -367,7 +405,7 @@ export class World {
     const B = this.freeBodies.pop();
     if (!B) return;
     const c = s.cast, m = c.tech.mods, st = this.stats, h = this.hero;
-    const area = (c.mini ? 0.62 : m.area) * (1 + st.area / 100) * (c.rune ? (c.mini ? 1.15 : 1.35) : 1);
+    const area = this.areaOf(c) * (s.size ?? 1);
     const dur = (c.mini ? 0.8 : m.dur) * (1 + st.dur / 100);
     const at = this.turnedSpot(s, b, turned, area);
     B.x = at.x + (jitter ? this.rng.range(-jitter, jitter) : 0);
@@ -378,6 +416,13 @@ export class World {
     B.life = b.life * (b.zone ? dur : 1);
     B.speed = (b.speed ?? 0) * (c.mini ? 1 : m.speed) * (1 + st.proj / 100);
     B.follow = !!b.follow && s.follow && !turned;
+    if (b.ride) {
+      // Swift flows and flight speed also hurry a body that follows a path.
+      const k = (c.mini ? 1 : m.speed) * (1 + st.proj / 100);
+      B.ride = { ...b.ride, pace: b.ride.pace * k };
+      B.life /= k;
+      B.delay /= k;
+    }
     if (b.orbit) {
       B.orbitR = b.orbit.r * Math.sqrt(area) * (turned ? 1.4 : 1);
       B.orbitA = b.orbit.a + turned;
@@ -642,6 +687,7 @@ export class World {
     this.furyT = 2.5;
     this.fury = Math.min(1, this.fury + 0.05);
     this.hero.qi = Math.min(this.hero.qiMax, this.hero.qi + (e.boss ? 60 : e.elite ? 12 : QI_PER_KILL));
+    harmonize(this, harmonyOfKill(e.boss, e.elite));
     dropFrom(this, e);
     this.director.fell(e);
   }
